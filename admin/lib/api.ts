@@ -15,6 +15,9 @@ export const authApi = {
 
   verify: () => axios.get("/api/admin/verify"),
 
+  changePassword: (data: { newPassword: string; currentPassword?: string }) =>
+    axios.post("/api/auth/change-password", data),
+
   logout: () => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("token");
@@ -642,6 +645,8 @@ export const maintenanceApi = {
 export const adminUsersApi = {
   list: () => axios.get("/api/admin/users"),
   create: (data: Record<string, any>) => axios.post("/api/admin/users", data),
+  resendCredentials: (id: string) =>
+    axios.post(`/api/admin/users/${id}/resend-credentials`),
   update: (
     id: string,
     data: { role?: "ADMIN" | "MANAGER" | "TEACHER"; password?: string },

@@ -6,6 +6,7 @@ declare global {
       id: string;
       email: string;
       role: Role;
+      mustChangePassword?: boolean;
       studentId: string | null;
       teacherId: string | null;
 

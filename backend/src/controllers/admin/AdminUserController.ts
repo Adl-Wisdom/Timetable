@@ -2,7 +2,10 @@ import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { env } from "../../config/env";
 import { created, fail, ok } from "../../utils/responses";
+import { generateTemporaryPassword } from "../../utils/password";
+import { ResendEmailService } from "../../services/email/ResendEmailService";
 
 const ASSIGNABLE_ROLES: Role[] = [Role.ADMIN, Role.MANAGER, Role.TEACHER];
 const ADMIN_TAB_ROLES: Role[] = [Role.SUPER_ADMIN, Role.ADMIN, Role.MANAGER];
@@ -196,9 +199,6 @@ export class AdminUserController {
       if (!email || !email.includes("@")) {
         return fail(res, 400, "A valid email address is required");
       }
-      if (password.length < 6) {
-        return fail(res, 400, "Password must be at least 6 characters");
-      }
       if (!isAssignableRole(roleRaw)) {
         return fail(
           res,
@@ -208,6 +208,16 @@ export class AdminUserController {
       }
       if (roleRaw === Role.TEACHER && !fullName) {
         return fail(res, 400, "Full name is required when creating a teacher");
+      }
+
+      // For teachers, password is optional: auto-generate a temporary password if omitted
+      const effectivePassword =
+        roleRaw === Role.TEACHER && !password
+          ? generateTemporaryPassword(12)
+          : password;
+
+      if (effectivePassword.length < 6) {
+        return fail(res, 400, "Password must be at least 6 characters");
       }
 
       const existing = await prisma.user.findUnique({ where: { email } });
@@ -225,7 +235,8 @@ export class AdminUserController {
         }
       }
 
-      const passwordHash = bcrypt.hashSync(password, 10);
+      const passwordHash = bcrypt.hashSync(effectivePassword, 10);
+      const mustChangePassword = roleRaw === Role.TEACHER;
 
       const user = await prisma.$transaction(async (tx) => {
         let teacherId: string | undefined;
@@ -300,12 +311,14 @@ export class AdminUserController {
             email,
             passwordHash,
             role: roleRaw as Role,
+            mustChangePassword,
             ...(teacherId ? { teacherId } : {}),
           },
           select: {
             id: true,
             email: true,
             role: true,
+            mustChangePassword: true,
             teacherId: true,
             lastLoginAt: true,
             createdAt: true,
@@ -314,15 +327,52 @@ export class AdminUserController {
         });
       });
 
+      let emailSent = false;
+      let emailError: string | null = null;
+
+      if (roleRaw === Role.TEACHER) {
+        if (!env.resendApiKey) {
+          emailError = "RESEND_API_KEY is not configured";
+        } else {
+          try {
+            const mailer = new ResendEmailService();
+            await mailer.sendLoginCredentials({
+              to: user.email,
+              fullName: user.teacher?.fullName ?? fullName,
+              password: effectivePassword,
+            });
+            emailSent = true;
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { credentialsSentAt: new Date() },
+            });
+          } catch (mailErr: any) {
+            console.error("[AdminUserController.create] Resend failed:", mailErr);
+            emailError =
+              typeof mailErr?.message === "string"
+                ? mailErr.message
+                : "Failed to send email";
+          }
+        }
+      }
+
       return created(res, "User created", {
         id: user.id,
         email: user.email,
         role: user.role,
+        mustChangePassword: user.mustChangePassword,
         teacherId: user.teacherId,
         fullName: user.teacher?.fullName ?? null,
         staffNo: user.teacher?.staffNo ?? null,
         lastLoginAt: user.lastLoginAt,
         createdAt: user.createdAt,
+        ...(roleRaw === Role.TEACHER
+          ? {
+              emailSent,
+              emailError,
+              temporaryPassword: effectivePassword,
+            }
+          : {}),
       });
     } catch (err) {
       console.error("[AdminUserController.create]", err);
@@ -393,6 +443,81 @@ export class AdminUserController {
     } catch (err) {
       console.error("[AdminUserController.update]", err);
       return fail(res, 500, "Failed to update user");
+    }
+  };
+
+  resendCredentials = async (req: Request, res: Response) => {
+    try {
+      const id = req.params.id;
+      const existing = await prisma.user.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          teacher: { select: { fullName: true } },
+        },
+      });
+      if (!existing) {
+        return fail(res, 404, "User not found");
+      }
+      if (existing.role === Role.SUPER_ADMIN) {
+        return fail(
+          res,
+          403,
+          "Cannot reset Super Admin credentials via this endpoint",
+        );
+      }
+
+      const temporaryPassword = generateTemporaryPassword(12);
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          passwordHash: bcrypt.hashSync(temporaryPassword, 10),
+          mustChangePassword: true,
+        },
+      });
+
+      let emailSent = false;
+      let emailError: string | null = null;
+
+      if (!env.resendApiKey) {
+        emailError = "RESEND_API_KEY is not configured";
+      } else {
+        try {
+          const mailer = new ResendEmailService();
+          await mailer.sendLoginCredentials({
+            to: existing.email,
+            fullName: existing.teacher?.fullName ?? null,
+            password: temporaryPassword,
+          });
+          emailSent = true;
+          await prisma.user.update({
+            where: { id: existing.id },
+            data: { credentialsSentAt: new Date() },
+          });
+        } catch (mailErr: any) {
+          console.error(
+            "[AdminUserController.resendCredentials] Resend failed:",
+            mailErr,
+          );
+          emailError =
+            typeof mailErr?.message === "string"
+              ? mailErr.message
+              : "Failed to send email";
+        }
+      }
+
+      return ok(res, emailSent ? "Credentials sent" : "Temporary password generated", {
+        id: existing.id,
+        email: existing.email,
+        emailSent,
+        emailError,
+        temporaryPassword,
+      });
+    } catch (err) {
+      console.error("[AdminUserController.resendCredentials]", err);
+      return fail(res, 500, "Failed to resend credentials");
     }
   };
 

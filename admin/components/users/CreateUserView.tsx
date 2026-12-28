@@ -223,15 +223,25 @@ export function CreateUserView({ lang, dict }: { lang: string; dict: any }) {
           successHref={`/${lang}/dashboard/users?tab=teachers`}
           onSubmit={async (teacherData) => {
             try {
-              await createMutation.mutateAsync({
+              const res = await createMutation.mutateAsync({
                 ...teacherData,
                 role: "TEACHER",
               });
-              toast.success(
-                dict?.teachers?.createSuccess ||
-                  t.createSuccess ||
-                  "Teacher created successfully",
-              );
+              const created = res.data?.data;
+              if (created?.emailSent) {
+                toast.success(
+                  lang === "uz"
+                    ? `O'qituvchi qo'shildi va login ma'lumotlari ${created.email} ga yuborildi`
+                    : `Teacher created and login credentials emailed to ${created.email}`,
+                );
+              } else {
+                toast.warning(
+                  lang === "uz"
+                    ? `O'qituvchi qo'shildi, lekin email yuborilmadi (${created?.emailError || "Resend"}). Vaqtinchalik parol: ${created?.temporaryPassword || ""}`
+                    : `Teacher created, but email was not sent (${created?.emailError || "Resend"}). Temp password: ${created?.temporaryPassword || ""}`,
+                  { duration: 12000 },
+                );
+              }
               await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ["admin-users"] }),
                 queryClient.invalidateQueries({ queryKey: ["teachers"] }),

@@ -28,5 +28,6 @@ router.post(
 
 // Protected routes
 router.get("/me", authMiddleware, AuthController.me);
+router.post("/change-password", authMiddleware, AuthController.changePassword);
 
 export default router;

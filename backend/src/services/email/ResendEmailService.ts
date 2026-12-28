@@ -36,15 +36,16 @@ export class ResendEmailService {
     const subject = "UniFlow: Login ma'lumotlaringiz";
 
     const html = `
-      <div style="font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;line-height:1.5">
+      <div style="font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;line-height:1.6;color:#111827">
         <p>${greeting}</p>
-        <p>Siz uchun UniFlow tizimida аккаунт yaratildi. Login ma'lumotlari:</p>
+        <p>Siz uchun UniFlow Timetable tizimida akkaunt yaratildi. Kirish ma'lumotlari:</p>
         <ul>
-          <li><b>Email:</b> ${escapeHtml(params.to)}</li>
-          <li><b>Password:</b> ${escapeHtml(params.password)}</li>
+          <li><b>Email (Login):</b> ${escapeHtml(params.to)}</li>
+          <li><b>Vaqtinchalik parol:</b> <code>${escapeHtml(params.password)}</code></li>
         </ul>
-        <p><b>Login:</b> <a href="${loginUrl}">${loginUrl}</a></p>
-        <p>Agar bu xabar sizga tegishli bo'lmasa, iltimos administratorga murojaat qiling.</p>
+        <p><b>Tizimga kirish:</b> <a href="${loginUrl}">${loginUrl}</a></p>
+        <p style="color:#4b5563;font-size:13px">Xavfsizlik uchun birinchi marta tizimga kirganingizda yangi shaxsiy parol o'rnatishingiz so'raladi.</p>
+        <p style="color:#6b7280;font-size:12px">Agar bu xabar sizga tegishli bo'lmasa, iltimos administratorga murojaat qiling.</p>
       </div>
     `;
 

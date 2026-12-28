@@ -243,7 +243,7 @@ export function TeacherForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (showPasswordField && password.trim().length < 6) {
+    if (showPasswordField && password.trim().length > 0 && password.trim().length < 6) {
       toast.error(
         dict?.users?.passwordPlaceholder ||
           "Parol kamida 6 ta belgidan iborat bo'lishi kerak",
@@ -279,7 +279,9 @@ export function TeacherForm({
       await onSubmit({
         fullName: fullName.trim(),
         ...(email ? { email } : {}),
-        ...(showPasswordField ? { password: password.trim() } : {}),
+        ...(showPasswordField && password.trim()
+          ? { password: password.trim() }
+          : {}),
         staffNo: staffNo || null,
         departmentId: selectedDepartmentIds[0] ?? null,
         departmentIds: selectedDepartmentIds,
@@ -332,7 +334,9 @@ export function TeacherForm({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="teacher-password">
-                  {dict?.users?.password || "Password"}
+                  {isUz
+                    ? "Vaqtinchalik parol (bo'sh qoldirilsa avtomatik yuboriladi)"
+                    : "Temporary password (auto-generated & emailed if empty)"}
                 </Label>
                 <button
                   type="button"
@@ -352,9 +356,10 @@ export function TeacherForm({
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
                   placeholder={
-                    dict?.users?.passwordPlaceholder || "Minimum 6 characters"
+                    isUz
+                      ? "Bo'sh qoldiring — avtomatik yaratilib emailga yuboriladi"
+                      : "Leave empty to auto-generate & email via Resend"
                   }
                   className={cn("h-11 rounded-2xl pr-10", teacherGlassInput)}
                 />

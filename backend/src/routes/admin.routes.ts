@@ -154,6 +154,11 @@ router.patch(
 const adminUserController = new AdminUserController();
 router.get("/users", requireRole(Role.SUPER_ADMIN), adminUserController.list);
 router.post("/users", requireRole(Role.SUPER_ADMIN), adminUserController.create);
+router.post(
+  "/users/:id/resend-credentials",
+  requireRole(Role.SUPER_ADMIN),
+  adminUserController.resendCredentials,
+);
 router.patch(
   "/users/:id",
   requireRole(Role.SUPER_ADMIN),

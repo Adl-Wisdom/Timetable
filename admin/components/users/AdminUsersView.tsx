@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ExternalLink,
   GraduationCap,
+  Mail,
   Plus,
   Search,
   Shield,
@@ -133,6 +134,34 @@ export function AdminUsersView({ lang, dict }: { lang: string; dict: any }) {
     onError: (err: any) => {
       toast.error(
         err?.response?.data?.message || t.deleteError || "Failed to remove user",
+      );
+    },
+  });
+
+  const resendMutation = useMutation({
+    mutationFn: (userId: string) => adminUsersApi.resendCredentials(userId),
+    onSuccess: async (res) => {
+      const payload = res.data?.data;
+      if (payload?.emailSent) {
+        toast.success(
+          lang === "uz"
+            ? `Yangi vaqtinchalik parol ${payload.email} ga yuborildi`
+            : `New temporary password emailed to ${payload.email}`,
+        );
+      } else {
+        toast.warning(
+          lang === "uz"
+            ? `Email yuborilmadi (${payload?.emailError || "Resend"}). Yangi vaqtinchalik parol: ${payload?.temporaryPassword || ""}`
+            : `Email not sent (${payload?.emailError || "Resend"}). Temp password: ${payload?.temporaryPassword || ""}`,
+          { duration: 12000 },
+        );
+      }
+      await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (err: any) => {
+      toast.error(
+        err?.response?.data?.message ||
+          (lang === "uz" ? "Email yuborib bo'lmadi" : "Failed to send credentials"),
       );
     },
   });
@@ -432,25 +461,51 @@ export function AdminUsersView({ lang, dict }: { lang: string; dict: any }) {
                             </Button>
                           </Link>
                           {row.userId ? (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 rounded-lg text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
-                              disabled={deleteMutation.isPending}
-                              title={t.revokeLogin ?? "Remove panel login"}
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    t.deleteTeacherLoginConfirm ??
-                                      `Remove panel login for ${row.fullName}? (Teacher profile will be kept.)`,
-                                  )
-                                ) {
-                                  deleteMutation.mutate(row.userId!);
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 rounded-lg"
+                                disabled={resendMutation.isPending}
+                                title={
+                                  lang === "uz"
+                                    ? "Vaqtinchalik parolni emailga qayta yuborish"
+                                    : "Resend temporary password via email"
                                 }
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      lang === "uz"
+                                        ? `${row.fullName} uchun yangi vaqtinchalik parol yaratib emailga yuborilsinmi?`
+                                        : `Generate a new temporary password and email it to ${row.fullName}?`,
+                                    )
+                                  ) {
+                                    resendMutation.mutate(row.userId!);
+                                  }
+                                }}
+                              >
+                                <Mail className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 rounded-lg text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                                disabled={deleteMutation.isPending}
+                                title={t.revokeLogin ?? "Remove panel login"}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      t.deleteTeacherLoginConfirm ??
+                                        `Remove panel login for ${row.fullName}? (Teacher profile will be kept.)`,
+                                    )
+                                  ) {
+                                    deleteMutation.mutate(row.userId!);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </>
                           ) : null}
                         </div>
                       </TableCell>

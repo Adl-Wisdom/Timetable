@@ -24,6 +24,7 @@ function buildUserData(user: {
   id: string;
   email: string;
   role: Role;
+  mustChangePassword?: boolean;
   student?: { fullName: string; studentNumber: string | null } | null;
   teacher?: { fullName: string; staffNo: string | null } | null;
 }) {
@@ -31,6 +32,7 @@ function buildUserData(user: {
     id: user.id,
     email: user.email,
     role: user.role,
+    mustChangePassword: Boolean(user.mustChangePassword),
     permissions: [] as string[],
   };
 
@@ -484,6 +486,75 @@ export class AuthController {
       return ok(res, "User retrieved successfully", user);
     } catch (error) {
       console.error("Get user error:", error);
+      return fail(res, 500, "Internal server error");
+    }
+  }
+
+  // Change password (used for forced first-login password change and voluntary updates)
+  static async changePassword(req: Request, res: Response) {
+    try {
+      const authUser = req.user;
+      if (!authUser) {
+        return fail(res, 401, "Unauthorized");
+      }
+
+      const newPassword =
+        typeof req.body?.newPassword === "string"
+          ? req.body.newPassword.trim()
+          : "";
+      const currentPassword =
+        typeof req.body?.currentPassword === "string"
+          ? req.body.currentPassword.trim()
+          : "";
+
+      if (newPassword.length < 6) {
+        return fail(res, 400, "New password must be at least 6 characters");
+      }
+
+      const dbUser = await prisma.user.findUnique({
+        where: { id: authUser.id },
+        include: { student: true, teacher: true },
+      });
+
+      if (!dbUser) {
+        return fail(res, 404, "User not found");
+      }
+
+      // Require current password if this is not a forced temporary-password reset
+      if (!dbUser.mustChangePassword) {
+        if (
+          !currentPassword ||
+          !dbUser.passwordHash ||
+          !bcrypt.compareSync(currentPassword, dbUser.passwordHash)
+        ) {
+          return fail(res, 400, "Current password is incorrect");
+        }
+      } else if (
+        dbUser.passwordHash &&
+        bcrypt.compareSync(newPassword, dbUser.passwordHash)
+      ) {
+        return fail(
+          res,
+          400,
+          "New password must be different from your temporary password",
+        );
+      }
+
+      const updated = await prisma.user.update({
+        where: { id: dbUser.id },
+        data: {
+          passwordHash: bcrypt.hashSync(newPassword, 10),
+          mustChangePassword: false,
+        },
+        include: { student: true, teacher: true },
+      });
+
+      const userData = buildUserData(updated);
+      userData.permissions = await listPermissionsForRole(updated.role);
+
+      return ok(res, "Password updated successfully", { user: userData });
+    } catch (error) {
+      console.error("Change password error:", error);
       return fail(res, 500, "Internal server error");
     }
   }
