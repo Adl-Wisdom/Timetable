@@ -44,10 +44,19 @@ import { AdminAttendanceGradesController } from "../controllers/admin/AdminAtten
 import { AdminAttendanceGradesService } from "../services/admin/AdminAttendanceGradesService";
 import { AdminApiKeyController } from "../controllers/admin/AdminApiKeyController";
 import { ApiKeyService } from "../services/api-keys/ApiKeyService";
+import { AdminUserController } from "../controllers/admin/AdminUserController";
 import { createRateLimiter } from "../middlewares/rateLimit.middleware";
 import { env } from "../config/env";
 
 const router = Router();
+
+const PANEL_ROLES: Role[] = [
+  Role.SUPER_ADMIN,
+  Role.ADMIN,
+  Role.MANAGER,
+  Role.TEACHER,
+];
+const ADMIN_ROLES: Role[] = [Role.SUPER_ADMIN, Role.ADMIN];
 
 const aiRateLimiter = createRateLimiter({
   windowMs: env.rateLimitAiWindowMs,
@@ -60,7 +69,7 @@ const aiRateLimiter = createRateLimiter({
 });
 
 router.use(authMiddleware);
-router.use(requireRole(Role.ADMIN));
+router.use(requireRole(PANEL_ROLES));
 
 // Verify endpoint - validates token and returns user info
 router.get("/verify", (req, res) => {
@@ -130,8 +139,31 @@ router.get("/stats/user-activity", adminStatsController.userActivity);
 router.get("/stats/login-status", adminStatsController.loginStatus);
 
 // Access control (RBAC)
-router.get("/access-control", adminAccessControlController.getMatrix);
-router.patch("/access-control/toggle", adminAccessControlController.toggle);
+router.get(
+  "/access-control",
+  requireRole(ADMIN_ROLES),
+  adminAccessControlController.getMatrix,
+);
+router.patch(
+  "/access-control/toggle",
+  requireRole(ADMIN_ROLES),
+  adminAccessControlController.toggle,
+);
+
+// Panel Users management (Super Admin only)
+const adminUserController = new AdminUserController();
+router.get("/users", requireRole(Role.SUPER_ADMIN), adminUserController.list);
+router.post("/users", requireRole(Role.SUPER_ADMIN), adminUserController.create);
+router.patch(
+  "/users/:id",
+  requireRole(Role.SUPER_ADMIN),
+  adminUserController.update,
+);
+router.delete(
+  "/users/:id",
+  requireRole(Role.SUPER_ADMIN),
+  adminUserController.remove,
+);
 
 // Students
 router.get("/students", adminStudentController.list);
@@ -280,12 +312,24 @@ router.put("/lessons/:id", adminLessonController.update);
 router.delete("/lessons/:id", adminLessonController.remove);
 
 const adminApiKeyController = new AdminApiKeyController(new ApiKeyService());
-router.get("/api-keys/scopes", adminApiKeyController.scopes);
-router.get("/api-keys", adminApiKeyController.list);
-router.post("/api-keys", adminApiKeyController.create);
-router.post("/api-keys/:id/revoke", adminApiKeyController.revoke);
+router.get(
+  "/api-keys/scopes",
+  requireRole(ADMIN_ROLES),
+  adminApiKeyController.scopes,
+);
+router.get("/api-keys", requireRole(ADMIN_ROLES), adminApiKeyController.list);
+router.post(
+  "/api-keys",
+  requireRole(ADMIN_ROLES),
+  adminApiKeyController.create,
+);
+router.post(
+  "/api-keys/:id/revoke",
+  requireRole(ADMIN_ROLES),
+  adminApiKeyController.revoke,
+);
 
-// Danger zone: bulk purge (keeps ADMIN users)
-router.post("/purge", adminPurgeController.purgeAll);
+// Danger zone: bulk purge (keeps ADMIN / SUPER_ADMIN users)
+router.post("/purge", requireRole(ADMIN_ROLES), adminPurgeController.purgeAll);
 
 export default router;

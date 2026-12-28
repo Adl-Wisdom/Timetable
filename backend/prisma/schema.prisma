@@ -1087,6 +1087,7 @@ enum Role {
   STAFF
   MANAGER
   ADMIN
+  SUPER_ADMIN
 
   @@map("UserRole")
 }

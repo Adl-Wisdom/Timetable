@@ -20,6 +20,7 @@ const DEFAULT_PERMISSION_NAMES = [
 type PermissionName = (typeof DEFAULT_PERMISSION_NAMES)[number];
 
 const DEFAULT_ROLE_PERMISSIONS: Record<Role, PermissionName[]> = {
+  [Role.SUPER_ADMIN]: [...DEFAULT_PERMISSION_NAMES],
   [Role.ADMIN]: [...DEFAULT_PERMISSION_NAMES],
   [Role.TEACHER]: [
     "VIEW_STUDENTS",
@@ -51,6 +52,7 @@ const DEFAULT_ROLE_PERMISSIONS: Record<Role, PermissionName[]> = {
 
 async function main() {
   const email = (
+    process.env.SUPER_ADMIN_EMAIL ||
     process.env.SEED_ADMIN_EMAIL ||
     process.env.ADMIN_EMAIL ||
     ""
@@ -58,6 +60,7 @@ async function main() {
     .trim()
     .toLowerCase();
   const password = (
+    process.env.SUPER_ADMIN_PASSWORD ||
     process.env.SEED_ADMIN_PASSWORD ||
     process.env.ADMIN_PASSWORD ||
     ""
@@ -85,7 +88,7 @@ async function main() {
 
   if (!email || !password) {
     console.log(
-      "[bootstrap-admin] SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD not set; skipped admin upsert.",
+      "[bootstrap-admin] SUPER_ADMIN_EMAIL / SUPER_ADMIN_PASSWORD not set; skipped super admin upsert.",
     );
     return;
   }
@@ -94,17 +97,17 @@ async function main() {
   await prisma.user.upsert({
     where: { email },
     update: {
-      role: Role.ADMIN,
+      role: Role.SUPER_ADMIN,
       passwordHash,
     },
     create: {
       email,
       passwordHash,
-      role: Role.ADMIN,
+      role: Role.SUPER_ADMIN,
     },
   });
 
-  console.log(`[bootstrap-admin] Admin user ensured: ${email}`);
+  console.log(`[bootstrap-admin] Super Admin user ensured: ${email}`);
 }
 
 main()

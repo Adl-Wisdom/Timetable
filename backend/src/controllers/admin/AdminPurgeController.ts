@@ -105,7 +105,7 @@ export class AdminPurgeController {
     // Non-admin users (cascade deletes chat sessions, chats, profiles, login codes, invitations)
     result.users = (
       await prisma.user.deleteMany({
-        where: { role: { not: "ADMIN" } },
+        where: { role: { notIn: ["ADMIN", "SUPER_ADMIN"] } },
       })
     ).count;
 

@@ -1,7 +1,15 @@
+export type UserRole =
+  | "STUDENT"
+  | "TEACHER"
+  | "STAFF"
+  | "MANAGER"
+  | "ADMIN"
+  | "SUPER_ADMIN";
+
 export interface User {
   id: string;
   email: string;
-  role: "STUDENT" | "TEACHER" | "STAFF" | "MANAGER" | "ADMIN";
+  role: UserRole;
   fullName?: string;
   studentNo?: string;
   staffNo?: string;

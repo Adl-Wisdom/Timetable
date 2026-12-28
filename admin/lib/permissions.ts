@@ -13,7 +13,7 @@ export function hasPermission(
   permission: string,
 ): boolean {
   if (!user) return false;
-  if (user.role === "ADMIN") return true;
+  if (user.role === "ADMIN" || user.role === "SUPER_ADMIN") return true;
   if (!permission) return false;
   return getUserPermissions(user).includes(permission);
 }
@@ -23,6 +23,6 @@ export function hasAnyPermission(
   permissions: string[],
 ): boolean {
   if (!user) return false;
-  if (user.role === "ADMIN") return true;
+  if (user.role === "ADMIN" || user.role === "SUPER_ADMIN") return true;
   return permissions.some((p) => hasPermission(user, p));
 }

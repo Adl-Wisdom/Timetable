@@ -12,6 +12,7 @@ import {
   ClipboardListIcon,
   KeyRound,
   LayoutDashboardIcon,
+  ShieldCheck,
   UsersIcon,
   GraduationCapIcon,
   LayersIcon,
@@ -270,18 +271,35 @@ export function UniFlowSidebar({
               </SidebarMenuItem>
             </Collapsible>
 
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                tooltip={dict?.nav?.apiKeys ?? "API keys"}
-                isActive={pathname.startsWith(`${dashboardBase}/api-keys`)}
-              >
-                <Link href={`${dashboardBase}/api-keys`}>
-                  <KeyRound />
-                  <span>{dict?.nav?.apiKeys ?? "API keys"}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {user?.role === "SUPER_ADMIN" || user?.role === "ADMIN" ? (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip={dict?.nav?.apiKeys ?? "API keys"}
+                  isActive={pathname.startsWith(`${dashboardBase}/api-keys`)}
+                >
+                  <Link href={`${dashboardBase}/api-keys`}>
+                    <KeyRound />
+                    <span>{dict?.nav?.apiKeys ?? "API keys"}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ) : null}
+
+            {user?.role === "SUPER_ADMIN" ? (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  tooltip={dict?.nav?.users ?? "Users & Roles"}
+                  isActive={pathname.startsWith(`${dashboardBase}/users`)}
+                >
+                  <Link href={`${dashboardBase}/users`}>
+                    <ShieldCheck />
+                    <span>{dict?.nav?.users ?? "Users & Roles"}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ) : null}
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>

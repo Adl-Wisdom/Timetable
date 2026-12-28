@@ -30,7 +30,8 @@
     "receptionist": "Receptionist",
     "universityData": "Universitet ma'lumotlari",
     "dangerZone": "Xavfli zona",
-    "apiKeys": "API kalitlar"
+    "apiKeys": "API kalitlar",
+    "users": "Foydalanuvchilar va rollar"
   },
   "dashboard": {
     "title": "Boshqaruv paneli",
@@ -319,5 +320,40 @@
       "attendance": "Davomat",
       "grades": "Baholar"
     }
+  },
+  "users": {
+    "superAdminBadge": "Super Admin",
+    "title": "Foydalanuvchilar va rollar",
+    "description": "Panelga kira oladigan admin, manager va o'qituvchilarni qo'shing hamda ularning rollarini boshqaring.",
+    "createTitle": "Yangi foydalanuvchi qo'shish",
+    "selectRole": "Rolni tanlang",
+    "roleSuperAdmin": "Super Admin",
+    "roleAdmin": "Admin",
+    "roleAdminDesc": "Dars jadvali, akademik ma'lumotlar va API kalitlarga to'liq kirish",
+    "roleManager": "Manager",
+    "roleManagerDesc": "Jadval, talabalar, o'qituvchilar, davomat va baholarni boshqarish",
+    "roleTeacher": "O'qituvchi",
+    "roleTeacherDesc": "Dars jadvali, davomat va baholar uchun panelga kirish",
+    "email": "Elektron pochta",
+    "password": "Parol",
+    "passwordPlaceholder": "Kamida 6 ta belgi",
+    "generatePassword": "Yaratish",
+    "fullNameOptional": "To'liq ism (ixtiyoriy, o'qituvchi profiliga ulanadi)",
+    "fullNamePlaceholder": "masalan, Ali Karimov",
+    "createButton": "Akkaunt yaratish",
+    "createSuccess": "Foydalanuvchi muvaffaqiyatli qo'shildi",
+    "createError": "Foydalanuvchi qo'shib bo'lmadi",
+    "updateSuccess": "Rol yangilandi",
+    "updateError": "Rolni yangilab bo'lmadi",
+    "deleteSuccess": "Foydalanuvchi o'chirildi",
+    "deleteError": "Foydalanuvchini o'chirib bo'lmadi",
+    "deleteConfirm": "Ushbu foydalanuvchini paneldan o'chirasizmi?",
+    "listTitle": "Panel foydalanuvchilari",
+    "filterAll": "Barchasi",
+    "empty": "Foydalanuvchilar topilmadi.",
+    "lastLogin": "Oxirgi kirish",
+    "envManaged": "Env orqali boshqariladi",
+    "superAdminOnlyTitle": "Faqat Super Admin uchun",
+    "superAdminOnlyDesc": "Faqat Super Admin panel adminlari, managerlar va o'qituvchilarni qo'shishi va boshqarishi mumkin."
   }
 }

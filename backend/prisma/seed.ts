@@ -5,10 +5,12 @@ const prisma = new PrismaClient();
 
 const DEFAULTS = {
   adminEmail:
+    process.env.SUPER_ADMIN_EMAIL ??
     process.env.SEED_ADMIN_EMAIL ??
     process.env.ADMIN_EMAIL ??
     "admin@uniflow.com",
   adminPassword:
+    process.env.SUPER_ADMIN_PASSWORD ??
     process.env.SEED_ADMIN_PASSWORD ??
     process.env.ADMIN_PASSWORD ??
     "admin123",
@@ -29,13 +31,13 @@ async function upsertAdmin() {
   await prisma.user.upsert({
     where: { email: DEFAULTS.adminEmail },
     update: {
-      role: Role.ADMIN,
+      role: Role.SUPER_ADMIN,
       passwordHash,
     },
     create: {
       email: DEFAULTS.adminEmail,
       passwordHash,
-      role: Role.ADMIN,
+      role: Role.SUPER_ADMIN,
     },
   });
 }
@@ -56,6 +58,7 @@ const DEFAULT_PERMISSION_NAMES = [
 type PermissionName = (typeof DEFAULT_PERMISSION_NAMES)[number];
 
 const DEFAULT_ROLE_PERMISSIONS: Record<Role, PermissionName[]> = {
+  [Role.SUPER_ADMIN]: [...DEFAULT_PERMISSION_NAMES],
   [Role.ADMIN]: [...DEFAULT_PERMISSION_NAMES],
   [Role.TEACHER]: [
     "VIEW_STUDENTS",

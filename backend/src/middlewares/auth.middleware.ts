@@ -51,7 +51,7 @@ export async function authMiddleware(
     }
 
     const permissions =
-      user.role === Role.ADMIN
+      user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN
         ? (await prisma.permission.findMany({ select: { name: true } })).map(
             (p) => p.name,
           )

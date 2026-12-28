@@ -30,7 +30,8 @@
     "receptionist": "Receptionist",
     "universityData": "University Data",
     "dangerZone": "Danger Zone",
-    "apiKeys": "API keys"
+    "apiKeys": "API keys",
+    "users": "Users & Roles"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -319,5 +320,40 @@
       "attendance": "Attendance",
       "grades": "Grades"
     }
+  },
+  "users": {
+    "superAdminBadge": "Super Admin",
+    "title": "Users & Roles",
+    "description": "Add administrators, managers, and teachers who can sign in to the timetable panel and assign their roles.",
+    "createTitle": "Add panel user",
+    "selectRole": "Select role",
+    "roleSuperAdmin": "Super Admin",
+    "roleAdmin": "Admin",
+    "roleAdminDesc": "Full timetable, academic data, and API keys access",
+    "roleManager": "Manager",
+    "roleManagerDesc": "Manage schedules, students, teachers, attendance & grades",
+    "roleTeacher": "Teacher",
+    "roleTeacherDesc": "Panel login for timetable, attendance, and grades",
+    "email": "Email",
+    "password": "Password",
+    "passwordPlaceholder": "Minimum 6 characters",
+    "generatePassword": "Generate",
+    "fullNameOptional": "Full name (optional, links teacher profile)",
+    "fullNamePlaceholder": "e.g. Ali Karimov",
+    "createButton": "Create account",
+    "createSuccess": "User created successfully",
+    "createError": "Failed to create user",
+    "updateSuccess": "Role updated",
+    "updateError": "Failed to update role",
+    "deleteSuccess": "User removed",
+    "deleteError": "Failed to remove user",
+    "deleteConfirm": "Remove this user from the panel?",
+    "listTitle": "Panel accounts",
+    "filterAll": "All",
+    "empty": "No users found.",
+    "lastLogin": "Last login",
+    "envManaged": "Managed via environment",
+    "superAdminOnlyTitle": "Super Admin access required",
+    "superAdminOnlyDesc": "Only the Super Admin can add or manage panel administrators, managers, and teachers."
   }
 }

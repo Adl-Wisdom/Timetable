@@ -4,7 +4,7 @@ import { prisma } from "../config/prisma";
 import { fail } from "../utils/responses";
 
 async function resolvePermissionsForRole(role: Role): Promise<string[]> {
-  if (role === Role.ADMIN) {
+  if (role === Role.ADMIN || role === Role.SUPER_ADMIN) {
     const all = await prisma.permission.findMany({ select: { name: true } });
     return all.map((p) => p.name);
   }
@@ -39,8 +39,10 @@ export function requirePermission(permission: string | string[]) {
     const user = req.user;
     if (!user) return fail(res, 401, "Unauthorized");
 
-    // Admin bypass (admin panel has full control)
-    if (user.role === Role.ADMIN) return next();
+    // Admin / Super Admin bypass (full control)
+    if (user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN) {
+      return next();
+    }
 
     // Prefer permissions already attached by authMiddleware.
     const fromReq = Array.isArray((user as any).permissions)

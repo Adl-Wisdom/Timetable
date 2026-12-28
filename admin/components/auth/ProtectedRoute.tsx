@@ -28,8 +28,12 @@ export function ProtectedRoute({ children, lang }: ProtectedRouteProps) {
       }
 
       try {
-        // Verify token with backend by making a test request
-        await axios.get("/api/admin/verify");
+        // Verify token with backend and keep local user role/permissions in sync
+        const res = await axios.get("/api/admin/verify");
+        const verifiedUser = res.data?.data?.user;
+        if (verifiedUser && typeof window !== "undefined") {
+          localStorage.setItem("user", JSON.stringify(verifiedUser));
+        }
         setIsAuthenticated(true);
       } catch (error: any) {
         const status = error?.response?.status;

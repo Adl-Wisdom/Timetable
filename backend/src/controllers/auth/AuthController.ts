@@ -47,7 +47,7 @@ function buildUserData(user: {
 }
 
 async function listPermissionsForRole(role: Role): Promise<string[]> {
-  if (role === Role.ADMIN) {
+  if (role === Role.ADMIN || role === Role.SUPER_ADMIN) {
     const all = await prisma.permission.findMany({ select: { name: true } });
     return all.map((p) => p.name);
   }

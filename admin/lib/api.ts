@@ -639,6 +639,21 @@ export const maintenanceApi = {
     axios.post("/api/admin/purge", data),
 };
 
+export const adminUsersApi = {
+  list: () => axios.get("/api/admin/users"),
+  create: (data: {
+    email: string;
+    password: string;
+    role: "ADMIN" | "MANAGER" | "TEACHER";
+    fullName?: string;
+  }) => axios.post("/api/admin/users", data),
+  update: (
+    id: string,
+    data: { role?: "ADMIN" | "MANAGER" | "TEACHER"; password?: string },
+  ) => axios.patch(`/api/admin/users/${id}`, data),
+  remove: (id: string) => axios.delete(`/api/admin/users/${id}`),
+};
+
 export const attendanceTableApi = {
   meta: () => axios.get("/api/admin/attendance-grades/meta"),
   table: (params: {

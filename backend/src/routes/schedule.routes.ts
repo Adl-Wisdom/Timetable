@@ -9,7 +9,7 @@ import { ScheduleGeneratorService } from "../services/scheduling/ScheduleGenerat
 const router = Router();
 
 router.use(authMiddleware);
-router.use(requireRole(Role.ADMIN));
+router.use(requireRole([Role.SUPER_ADMIN, Role.ADMIN, Role.MANAGER]));
 
 const controller = new AdminScheduleGeneratorController(
   new ScheduleGeneratorService(),
