@@ -1,0 +1,9 @@
+# Optional override for testing the production Docker stack locally:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml --env-file .env.docker up --build
+services:
+  backend:
+    ports:
+      - "127.0.0.1:3011:3011"
+  admin:
+    ports:
+      - "127.0.0.1:3003:3003"

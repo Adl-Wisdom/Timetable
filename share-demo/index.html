@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UniFlow Share Demo</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f7fb;
+        --card: rgba(255, 255, 255, 0.78);
+        --line: #dbe3ee;
+        --text: #0f172a;
+        --muted: #64748b;
+        --accent: #111827;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(148, 163, 184, 0.28), transparent 42%),
+          var(--bg);
+        color: var(--text);
+      }
+      main {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+      }
+      h1 { margin: 0 0 8px; font-size: 32px; }
+      p { color: var(--muted); }
+      .card {
+        margin-top: 20px;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: var(--card);
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.06);
+        backdrop-filter: blur(16px);
+      }
+      label { display: block; font-size: 13px; margin-bottom: 6px; color: var(--muted); }
+      input, select, button {
+        font: inherit;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        padding: 10px 12px;
+      }
+      input, select { width: 100%; background: white; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      button {
+        margin-top: 14px;
+        background: var(--accent);
+        color: white;
+        border: 0;
+        cursor: pointer;
+      }
+      table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+      th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+      pre {
+        white-space: pre-wrap;
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 14px;
+        border-radius: 16px;
+        overflow: auto;
+        max-height: 360px;
+      }
+      .error { color: #b91c1c; }
+      @media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Share demo</h1>
+      <p>API kalit bilan faqat o‘qish. Kalitda ruxsat bo‘lmasa, so‘rov rad etiladi.</p>
+
+      <section class="card">
+        <label for="apiBase">API manzili</label>
+        <input id="apiBase" value="http://localhost:3011/api/v1" />
+
+        <div style="height: 12px"></div>
+        <label for="apiKey">API kalit</label>
+        <input id="apiKey" placeholder="uf_..." />
+
+        <div class="row" style="margin-top: 12px">
+          <div>
+            <label for="endpoint">Ma’lumot turi</label>
+            <select id="endpoint">
+              <option value="/me">Kalit ruxsatlari</option>
+              <option value="/schedule?year=2027&month=1">Dars jadvali</option>
+              <option value="/students">Talabalar</option>
+              <option value="/teachers">O‘qituvchilar</option>
+              <option value="/groups">Guruhlar</option>
+              <option value="/subjects">Fanlar</option>
+              <option value="/attendance?from=2026-12-01&to=2026-12-07">Davomat</option>
+              <option value="/grades">Baholar</option>
+            </select>
+          </div>
+          <div>
+            <label for="yearMonth">Jadval oyi</label>
+            <input id="yearMonth" type="month" value="2027-01" />
+          </div>
+        </div>
+
+        <button id="loadBtn" type="button">Yuklash</button>
+        <p id="status"></p>
+      </section>
+
+      <section class="card">
+        <div id="tableWrap"></div>
+        <pre id="output">Natija shu yerda chiqadi.</pre>
+      </section>
+    </main>
+    <script>
+      const apiBase = document.getElementById("apiBase");
+      const apiKey = document.getElementById("apiKey");
+      const endpoint = document.getElementById("endpoint");
+      const yearMonth = document.getElementById("yearMonth");
+      const statusEl = document.getElementById("status");
+      const output = document.getElementById("output");
+      const tableWrap = document.getElementById("tableWrap");
+
+      function schedulePath() {
+        const [year, month] = yearMonth.value.split("-");
+        return `/schedule?year=${year}&month=${Number(month)}`;
+      }
+
+      function renderSchedule(rows) {
+        if (!Array.isArray(rows) || !rows.length) {
+          tableWrap.innerHTML = "<p>Jadval bo‘sh.</p>";
+          return;
+        }
+        const body = rows.slice(0, 40).map((row) => `
+          <tr>
+            <td>${row.date ?? ""}</td>
+            <td>${row.timeSlot?.startTime ?? ""}–${row.timeSlot?.endTime ?? ""}</td>
+            <td>${row.group?.name ?? ""}</td>
+            <td>${row.subject?.name ?? ""}</td>
+            <td>${row.teacher?.fullName ?? ""}</td>
+          </tr>
+        `).join("");
+        tableWrap.innerHTML = `
+          <table>
+            <thead><tr><th>Sana</th><th>Vaqt</th><th>Guruh</th><th>Fan</th><th>O‘qituvchi</th></tr></thead>
+            <tbody>${body}</tbody>
+          </table>
+        `;
+      }
+
+      document.getElementById("loadBtn").addEventListener("click", async () => {
+        statusEl.textContent = "Yuklanmoqda...";
+        statusEl.className = "";
+        tableWrap.innerHTML = "";
+        const path = endpoint.value.startsWith("/schedule") ? schedulePath() : endpoint.value;
+        try {
+          const res = await fetch(`${apiBase.value.replace(/\/$/, "")}${path}`, {
+            headers: { Authorization: `Bearer ${apiKey.value.trim()}` },
+          });
+          const json = await res.json();
+          output.textContent = JSON.stringify(json, null, 2);
+          if (!res.ok) {
+            statusEl.textContent = json.message || `Xato: ${res.status}`;
+            statusEl.className = "error";
+            return;
+          }
+          statusEl.textContent = `OK · ${Array.isArray(json.data) ? json.data.length : 1} ta yozuv`;
+          if (path.startsWith("/schedule")) renderSchedule(json.data);
+        } catch (err) {
+          statusEl.textContent = err.message || "Ulanib bo‘lmadi";
+          statusEl.className = "error";
+        }
+      });
+    </script>
+  </body>
+</html>

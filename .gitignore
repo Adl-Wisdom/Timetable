@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+__pycache__/
+*.pyc
+
+# Environment files (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs and temporary dev files
+.logs/
+admin/.logs/
+backend/.logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+backend/.logs-*.txt
+backend/_tmp_*
+
+# Local database dumps, backups, and dev-only test helpers
+backend/backups/
+backend/uploads/
+backend/database.sql
+backend/test-users.sql
+backend/test-cors.bat
+backend/create-test-users.ts
+backend/scripts/timetable_excel_payload.json
+*.sql.gz
+*.dump
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.pem
+*.key
