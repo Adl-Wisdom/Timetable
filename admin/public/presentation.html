@@ -1,0 +1,3161 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniFlow Timetable — Amaliy Taqdimot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #1c2331;
+      --surface: #242d3f;
+      --surface-2: #2c374c;
+      --surface-3: #36435c;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --orange: #fbbf24;
+      --blue: #60a5fa;
+      --green: #34d399;
+      --red: #f87171;
+      --violet: #c084fc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Noto Sans JP", "Hiragino Sans", "BIZ UDPGothic", "Meiryo", Roboto, sans-serif;
+      background:
+        radial-gradient(900px circle at 82% 14%, rgba(96, 165, 250, 0.14), transparent 55%),
+        radial-gradient(800px circle at 16% 86%, rgba(52, 211, 153, 0.1), transparent 55%),
+        var(--bg);
+      color: var(--ink);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html[lang="ja"] body {
+      font-family: "Noto Sans JP", "Hiragino Sans", "BIZ UDPGothic", "Meiryo", sans-serif;
+    }
+    html[lang="ja"] .hero-title {
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+    }
+    html[lang="ja"] h2,
+    html[lang="ja"] .role-big h3,
+    html[lang="ja"] .s3-card-title,
+    html[lang="ja"] .s4-card-title,
+    html[lang="ja"] .s8-title {
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    /* Progress hairline */
+    .progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      background: rgba(248, 250, 252, 0.75);
+      transition: width 0.3s ease;
+      z-index: 60;
+    }
+
+    /* Deck & Slides (no navbar, full canvas) */
+    .deck { position: relative; width: 100%; height: 100%; }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 44px 64px 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(18px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+    /* Always start every slide's animation fresh from 0% when opened */
+    .slide:not(.active) * {
+      animation: none !important;
+    }
+
+    /* ==================== HERO SLIDE 1 ==================== */
+    .hero-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .hero-title {
+      font-size: clamp(50px, 7.2vw, 102px);
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 1.03;
+      max-width: 1040px;
+      color: var(--ink);
+      position: relative;
+      z-index: 2;
+    }
+    .hero-title .accent-word {
+      color: #93c5fd;
+    }
+    .hero-sub {
+      margin-top: 24px;
+      font-size: clamp(16px, 1.7vw, 22px);
+      color: var(--ink-2);
+      font-weight: 450;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Big, fast multiplayer cursors on Slide 1 */
+    .mp-cursor {
+      position: absolute;
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 60;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.38));
+    }
+    .mp-cursor svg {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+    .mp-tag {
+      margin-top: 18px;
+      margin-left: -6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .mp-1 { animation: mpMove1 4.2s infinite ease-in-out; }
+    .mp-2 { animation: mpMove2 3.8s infinite ease-in-out; }
+    .mp-3 { animation: mpMove3 4.6s infinite ease-in-out; }
+    .mp-4 { animation: mpMove4 3.5s infinite ease-in-out; }
+
+    @keyframes mpMove1 {
+      0%   { left: 10%; top: 18%; transform: scale(1); }
+      25%  { left: 32%; top: 12%; transform: scale(1.06); }
+      52%  { left: 22%; top: 34%; transform: scale(0.95); }
+      78%  { left: 14%; top: 28%; transform: scale(1.04); }
+      100% { left: 10%; top: 18%; transform: scale(1); }
+    }
+    @keyframes mpMove2 {
+      0%   { left: 78%; top: 20%; transform: scale(1); }
+      30%  { left: 66%; top: 10%; transform: scale(1.05); }
+      60%  { left: 84%; top: 38%; transform: scale(0.96); }
+      85%  { left: 72%; top: 30%; transform: scale(1.05); }
+      100% { left: 78%; top: 20%; transform: scale(1); }
+    }
+    @keyframes mpMove3 {
+      0%   { left: 16%; top: 76%; transform: scale(1); }
+      28%  { left: 36%; top: 82%; transform: scale(1.05); }
+      58%  { left: 26%; top: 64%; transform: scale(0.94); }
+      82%  { left: 12%; top: 70%; transform: scale(1.04); }
+      100% { left: 16%; top: 76%; transform: scale(1); }
+    }
+    @keyframes mpMove4 {
+      0%   { left: 74%; top: 74%; transform: scale(1); }
+      32%  { left: 60%; top: 82%; transform: scale(1.06); }
+      64%  { left: 82%; top: 66%; transform: scale(0.95); }
+      100% { left: 74%; top: 74%; transform: scale(1); }
+    }
+
+    /* ==================== SLIDE 2: BIG ROLE CARDS + MULTIPLAYER CURSORS ==================== */
+    .roles-stage {
+      position: relative;
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      margin-top: 26px;
+      position: relative;
+    }
+    .role-big {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 34px;
+      min-height: 185px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .role-big:hover {
+      transform: translateY(-2px);
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+    .role-big h3 {
+      font-size: clamp(24px, 2.5vw, 32px);
+      font-weight: 750;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .role-big .role-plain {
+      font-size: clamp(16px, 1.45vw, 19px);
+      color: var(--ink-2);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .role-big.r1 { animation: rolePulse1 4.4s infinite; }
+    .role-big.r2 { animation: rolePulse2 4.0s infinite; }
+    .role-big.r3 { animation: rolePulse3 4.8s infinite; }
+    .role-big.r4 { animation: rolePulse4 3.8s infinite; }
+
+    @keyframes rolePulse1 { 0%, 60%, 100% { border-color: var(--border); } 25%, 45% { border-color: rgba(192,132,252,0.55); } }
+    @keyframes rolePulse2 { 0%, 60%, 100% { border-color: var(--border); } 25%, 45% { border-color: rgba(96,165,250,0.55); } }
+    @keyframes rolePulse3 { 0%, 60%, 100% { border-color: var(--border); } 25%, 45% { border-color: rgba(251,191,36,0.55); } }
+    @keyframes rolePulse4 { 0%, 60%, 100% { border-color: var(--border); } 25%, 45% { border-color: rgba(52,211,153,0.55); } }
+
+    .rc-1 { animation: rcMove1 4.4s infinite ease-in-out; }
+    .rc-2 { animation: rcMove2 4.0s infinite ease-in-out; }
+    .rc-3 { animation: rcMove3 4.8s infinite ease-in-out; }
+    .rc-4 { animation: rcMove4 3.8s infinite ease-in-out; }
+
+    @keyframes rcMove1 {
+      0%   { left: 32%; top: 18%; transform: scale(1); }
+      30%  { left: 42%; top: 30%; transform: scale(0.92); }
+      65%  { left: 26%; top: 34%; transform: scale(1.04); }
+      100% { left: 32%; top: 18%; transform: scale(1); }
+    }
+    @keyframes rcMove2 {
+      0%   { left: 82%; top: 16%; transform: scale(1); }
+      32%  { left: 70%; top: 32%; transform: scale(0.92); }
+      68%  { left: 86%; top: 28%; transform: scale(1.04); }
+      100% { left: 82%; top: 16%; transform: scale(1); }
+    }
+    @keyframes rcMove3 {
+      0%   { left: 28%; top: 76%; transform: scale(1); }
+      35%  { left: 40%; top: 68%; transform: scale(0.92); }
+      70%  { left: 20%; top: 82%; transform: scale(1.04); }
+      100% { left: 28%; top: 76%; transform: scale(1); }
+    }
+    @keyframes rcMove4 {
+      0%   { left: 78%; top: 74%; transform: scale(1); }
+      34%  { left: 66%; top: 66%; transform: scale(0.92); }
+      68%  { left: 84%; top: 82%; transform: scale(1.04); }
+      100% { left: 78%; top: 74%; transform: scale(1); }
+    }
+
+    .wrap { width: 100%; max-width: 1220px; margin: 0 auto; }
+    .split {
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 38px;
+      align-items: center;
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+    .split-wide {
+      display: grid;
+      grid-template-columns: 0.78fr 1.48fr;
+      gap: 34px;
+      align-items: center;
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(36px, 4.6vw, 56px);
+      font-weight: 750;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+    }
+
+    h2 {
+      font-size: clamp(32px, 4vw, 48px);
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      margin-bottom: 8px;
+    }
+
+    .sub {
+      font-size: 16.5px;
+      color: var(--ink-2);
+      line-height: 1.5;
+      max-width: 660px;
+    }
+
+    /* =====================================================================
+       HOVER TOOLTIP SYSTEM (Short visible text -> Rich detail on hover)
+       ===================================================================== */
+    .tip {
+      position: relative;
+      cursor: help;
+    }
+    .tip-inline {
+      border-bottom: 1px dashed var(--border-strong);
+      padding-bottom: 1px;
+    }
+    .tip-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 6px;
+      flex-shrink: 0;
+    }
+    .tip::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      transform: translateX(-50%) translateY(4px);
+      width: max-content;
+      max-width: 280px;
+      white-space: normal;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: #23232b;
+      border: 1px solid #3f3f4e;
+      color: #f4f4f6;
+      font-size: 12.5px;
+      font-weight: 450;
+      line-height: 1.48;
+      letter-spacing: 0;
+      text-transform: none;
+      text-align: left;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 100;
+    }
+    .tip.tip-right::after {
+      left: 0;
+      transform: translateX(0) translateY(4px);
+    }
+    .tip.tip-bottom::after {
+      bottom: auto;
+      top: calc(100% + 10px);
+      transform: translateX(-50%) translateY(-4px);
+    }
+    .tip:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .tip.tip-right:hover::after {
+      transform: translateX(0) translateY(0);
+    }
+    .tip.tip-bottom:hover::after {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Compact Cards & Pills */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 24px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .card.tip:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink-2);
+    }
+    .tag-orange { border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.1); color: #fbbf24; }
+    .tag-blue   { border-color: rgba(59,130,246,0.35); background: rgba(59,130,246,0.12); color: #60a5fa; }
+    .tag-green  { border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.12); color: #34d399; }
+    .tag-violet { border-color: rgba(167,139,250,0.35); background: rgba(167,139,250,0.12); color: #c4b5fd; }
+    .tag-red    { border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.12); color: #f87171; }
+
+    /* Mockup Window (Matches real UniFlow dark UI) */
+    .win {
+      background: #0e0e11;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.7);
+      position: relative;
+    }
+    .win-bar {
+      height: 36px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots span { width: 9px; height: 9px; border-radius: 50%; background: #2e2e38; }
+
+    /* Pointer SVG */
+    .cursor {
+      position: absolute;
+      width: 22px; height: 22px;
+      z-index: 40;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7));
+    }
+
+    /* Step items (matched to Slide 2 scale) */
+    .mini-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .mini-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .mini-step .left { display: flex; align-items: center; gap: 13px; }
+    .num {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: var(--ink-2);
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       SLIDE 3: COMPACT 2x2 SOURCE CARDS (SMALL BADGES) + PLACEHOLDER -> REAL CARD
+       ===================================================================== */
+    .anatomy-wrap {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+    .s3-stage {
+      position: relative;
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: 1.24fr 410px;
+      gap: 44px;
+      align-items: center;
+    }
+    .s3-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .s3-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 26px;
+      min-height: 154px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .s3-card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .s3-card-title {
+      font-size: 20px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .s3-card-sub {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .s3-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .s3-item {
+      display: inline-flex;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      color: var(--ink);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .s3-item.it-violet { background: rgba(192,132,252,0.12); border-color: rgba(192,132,252,0.28); color: #e9d5ff; }
+    .s3-item.it-blue   { background: rgba(96,165,250,0.12);  border-color: rgba(96,165,250,0.28);  color: #dbeafe; }
+    .s3-item.it-green  { background: rgba(52,211,153,0.12);  border-color: rgba(52,211,153,0.28);  color: #d1fae5; }
+    .s3-item.it-amber  { background: rgba(251,191,36,0.12);  border-color: rgba(251,191,36,0.28);  color: #fef3c7; }
+
+    .s3-card.c1 { animation: s3Card1 14s infinite; }
+    .s3-card.c2 { animation: s3Card2 14s infinite; }
+    .s3-card.c3 { animation: s3Card3 14s infinite; }
+    .s3-card.c4 { animation: s3Card4 14s infinite; }
+    @keyframes s3Card1 { 0%, 19% { border-color: rgba(192,132,252,0.65); } 23%, 100% { border-color: var(--border); } }
+    @keyframes s3Card2 { 0%, 21% { border-color: var(--border); } 24%, 42% { border-color: rgba(96,165,250,0.65); } 46%, 100% { border-color: var(--border); } }
+    @keyframes s3Card3 { 0%, 44% { border-color: var(--border); } 47%, 65% { border-color: rgba(52,211,153,0.65); } 69%, 100% { border-color: var(--border); } }
+    @keyframes s3Card4 { 0%, 67% { border-color: var(--border); } 70%, 86% { border-color: rgba(251,191,36,0.65); } 90%, 100% { border-color: var(--border); } }
+
+    /* Standalone Exact Website Lesson Card with Placeholder -> Value Swap */
+    .real-card {
+      width: 100%;
+      background: #121215;
+      border: 1px solid #2e2e36;
+      border-radius: 20px;
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.55);
+      animation: realCardDone 14s infinite;
+    }
+    @keyframes realCardDone {
+      0%, 79% { border-color: #2e2e36; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.55); }
+      83%, 95% { border-color: #34d399; box-shadow: 0 0 0 2px rgba(52,211,153,0.22), 0 24px 50px -16px rgba(0, 0, 0, 0.55); }
+      99%, 100% { border-color: #2e2e36; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.55); }
+    }
+    .rc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 28px;
+    }
+    .rc-icons {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #a1a1aa;
+      flex-shrink: 0;
+    }
+    .rc-swap {
+      display: inline-grid;
+      align-items: center;
+    }
+    .rc-swap > * {
+      grid-area: 1 / 1;
+      white-space: nowrap;
+    }
+    .rc-ph {
+      color: #52525e;
+      font-weight: 500;
+    }
+    .rc-subject {
+      font-size: 22px;
+      font-weight: 750;
+      color: #f4f4f5;
+      letter-spacing: -0.02em;
+    }
+    .rc-subject .rc-ph { font-size: 19px; }
+    .rc-group-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: #1f1f24;
+      border: 1px solid #31313a;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: #e4e4e7;
+    }
+    .rc-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      color: #b4b4be;
+      min-height: 24px;
+    }
+
+    /* Placeholder hides as value appears on drop */
+    .rc-ph.p1  { animation: rcPh1  14s infinite; }
+    .rc-val.v1 { animation: rcVal1 14s infinite; }
+    .rc-ph.p2  { animation: rcPh2  14s infinite; }
+    .rc-val.v2 { animation: rcVal2 14s infinite; }
+    .rc-ph.p3  { animation: rcPh3  14s infinite; }
+    .rc-val.v3 { animation: rcVal3 14s infinite; }
+    .rc-ph.p4  { animation: rcPh4  14s infinite; }
+    .rc-val.v4 { animation: rcVal4 14s infinite; }
+
+    @keyframes rcPh1  { 0%, 14% { opacity: 1; } 17%, 95% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes rcVal1 { 0%, 14% { opacity: 0; transform: translateY(-2px); } 18%, 95% { opacity: 1; transform: translateY(0); } 99%, 100% { opacity: 0; } }
+
+    @keyframes rcPh2  { 0%, 36% { opacity: 1; } 39%, 95% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes rcVal2 { 0%, 36% { opacity: 0; transform: translateY(-2px); } 40%, 95% { opacity: 1; transform: translateY(0); } 99%, 100% { opacity: 0; } }
+
+    @keyframes rcPh3  { 0%, 58% { opacity: 1; } 61%, 95% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes rcVal3 { 0%, 58% { opacity: 0; transform: translateY(-2px); } 62%, 95% { opacity: 1; transform: translateY(0); } 99%, 100% { opacity: 0; } }
+
+    @keyframes rcPh4  { 0%, 78% { opacity: 1; } 81%, 95% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes rcVal4 { 0%, 78% { opacity: 0; transform: translateY(-2px); } 82%, 95% { opacity: 1; transform: translateY(0); } 99%, 100% { opacity: 0; } }
+
+    .s3-fly {
+      position: absolute;
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      pointer-events: none;
+      z-index: 25;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      white-space: nowrap;
+    }
+    .s3-fly.f1 { background: #c084fc; animation: s3f1 14s infinite cubic-bezier(0.35, 0, 0.25, 1); }
+    .s3-fly.f2 { background: #60a5fa; animation: s3f2 14s infinite cubic-bezier(0.35, 0, 0.25, 1); }
+    .s3-fly.f3 { background: #34d399; animation: s3f3 14s infinite cubic-bezier(0.35, 0, 0.25, 1); }
+    .s3-fly.f4 { background: #fbbf24; animation: s3f4 14s infinite cubic-bezier(0.35, 0, 0.25, 1); }
+
+    @keyframes s3f1 {
+      0%, 3%   { left: 2%;  top: 23%; opacity: 0; transform: scale(0.96); }
+      6%       { left: 2%;  top: 23%; opacity: 1; transform: scale(1.05); }
+      15%      { left: 69%; top: 23%; opacity: 1; transform: scale(1); }
+      18%, 100%{ left: 69%; top: 23%; opacity: 0; transform: scale(0.9); }
+    }
+    @keyframes s3f2 {
+      0%, 24%  { left: 32%; top: 23%; opacity: 0; transform: scale(0.96); }
+      27%      { left: 32%; top: 23%; opacity: 1; transform: scale(1.05); }
+      37%      { left: 69%; top: 41%; opacity: 1; transform: scale(1); }
+      40%, 100%{ left: 69%; top: 41%; opacity: 0; transform: scale(0.9); }
+    }
+    @keyframes s3f3 {
+      0%, 46%  { left: 2%;  top: 73%; opacity: 0; transform: scale(0.96); }
+      49%      { left: 2%;  top: 73%; opacity: 1; transform: scale(1.05); }
+      59%      { left: 69%; top: 58%; opacity: 1; transform: scale(1); }
+      62%, 100%{ left: 69%; top: 58%; opacity: 0; transform: scale(0.9); }
+    }
+    @keyframes s3f4 {
+      0%, 67%  { left: 32%; top: 73%; opacity: 0; transform: scale(0.96); }
+      70%      { left: 32%; top: 73%; opacity: 1; transform: scale(1.05); }
+      79%      { left: 69%; top: 73%; opacity: 1; transform: scale(1); }
+      82%, 100%{ left: 69%; top: 73%; opacity: 0; transform: scale(0.9); }
+    }
+
+    .s3-cursor {
+      animation: s3Cur 14s infinite cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    @keyframes s3Cur {
+      0%       { left: 8%;  top: 27%; transform: scale(1); }
+      5%       { left: 8%;  top: 27%; transform: scale(0.86); }
+      15%      { left: 73%; top: 26%; transform: scale(0.86); }
+      19%      { left: 97%; top: 26%; transform: scale(1); }
+      23%      { left: 37%; top: 27%; transform: scale(1); }
+      27%      { left: 37%; top: 27%; transform: scale(0.86); }
+      37%      { left: 73%; top: 44%; transform: scale(0.86); }
+      41%      { left: 97%; top: 44%; transform: scale(1); }
+      45%      { left: 8%;  top: 77%; transform: scale(1); }
+      49%      { left: 8%;  top: 77%; transform: scale(0.86); }
+      59%      { left: 73%; top: 61%; transform: scale(0.86); }
+      63%      { left: 97%; top: 61%; transform: scale(1); }
+      66%      { left: 36%; top: 77%; transform: scale(1); }
+      70%      { left: 36%; top: 77%; transform: scale(0.86); }
+      79%      { left: 73%; top: 76%; transform: scale(0.86); }
+      84%, 97% { left: 97%; top: 78%; transform: scale(1); }
+      100%     { left: 8%;  top: 27%; transform: scale(1); }
+    }
+
+    /* =====================================================================
+       SLIDE 4: TEACHER AVAILABILITY (Slide-2/3 scale, standalone card + Manager cursor)
+       ===================================================================== */
+    .s4-stage {
+      position: relative;
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .s4-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .s4-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+    .s4-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .s4-card-title {
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .s4-card-desc {
+      font-size: 14.5px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+    .s4-card.st1 { animation: s4Step1 12s infinite; }
+    .s4-card.st2 { animation: s4Step2 12s infinite; }
+    .s4-card.st3 { animation: s4Step3 12s infinite; }
+    @keyframes s4Step1 {
+      0%, 26% {
+        border-color: rgba(251,191,36,0.92);
+        background: #2b3449;
+        box-shadow: 0 0 0 1px rgba(251,191,36,0.45), 0 0 32px -4px rgba(251,191,36,0.5);
+      }
+      30%, 100% {
+        border-color: var(--border);
+        background: var(--surface);
+        box-shadow: none;
+      }
+    }
+    @keyframes s4Step2 {
+      0%, 27% {
+        border-color: var(--border);
+        background: var(--surface);
+        box-shadow: none;
+      }
+      31%, 67% {
+        border-color: rgba(52,211,153,0.92);
+        background: #253844;
+        box-shadow: 0 0 0 1px rgba(52,211,153,0.45), 0 0 32px -4px rgba(52,211,153,0.5);
+      }
+      71%, 100% {
+        border-color: var(--border);
+        background: var(--surface);
+        box-shadow: none;
+      }
+    }
+    @keyframes s4Step3 {
+      0%, 68% {
+        border-color: var(--border);
+        background: var(--surface);
+        box-shadow: none;
+      }
+      72%, 95% {
+        border-color: rgba(96,165,250,0.95);
+        background: #25334d;
+        box-shadow: 0 0 0 1px rgba(96,165,250,0.45), 0 0 32px -4px rgba(96,165,250,0.55);
+      }
+      98%, 100% {
+        border-color: var(--border);
+        background: var(--surface);
+        box-shadow: none;
+      }
+    }
+
+    .avail-card {
+      position: relative;
+      background: #121215;
+      border: 1px solid #2e2e36;
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: availCardDone 12s infinite;
+    }
+    @keyframes availCardDone {
+      0%, 69% { border-color: #2e2e36; }
+      73%, 94% { border-color: #34d399; }
+      97%, 100% { border-color: #2e2e36; }
+    }
+    .avail-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .avail-teacher {
+      font-size: 19px;
+      font-weight: 750;
+      color: #f4f4f5;
+      letter-spacing: -0.02em;
+    }
+    .avail-presets {
+      display: flex;
+      gap: 8px;
+    }
+    .preset-btn {
+      font-size: 13px; font-weight: 650; padding: 6px 14px; border-radius: 999px;
+      border: 1px solid #31313a; background: #1f1f24; color: #cbd5e1;
+    }
+    .preset-btn.anim { animation: prPulse 12s infinite; }
+    @keyframes prPulse {
+      0%, 15%  { background: #1f1f24; color: #cbd5e1; border-color: #31313a; }
+      18%, 94% { background: #f8fafc; color: #0f172a; border-color: #f8fafc; }
+      97%, 100%{ background: #1f1f24; color: #cbd5e1; border-color: #31313a; }
+    }
+
+    .avail-grid {
+      display: grid; grid-template-columns: 88px repeat(6, 1fr); gap: 7px; font-size: 13px;
+    }
+    .avail-head { text-align: center; font-weight: 650; color: var(--muted); padding: 2px 0 4px; }
+    .avail-time { font-weight: 650; color: #e4e4e7; font-size: 12.5px; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; }
+    .avail-time small { font-weight: 500; color: var(--muted); font-size: 11px; }
+    .avail-cell {
+      height: 36px; border-radius: 8px; border: 1px solid #2a2a33; background: #19191f;
+      display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: transparent;
+    }
+    /* All Mon-Fri slots select immediately when Du-Ju is clicked */
+    .avail-cell.s-all { animation: slAll 12s infinite; }
+    @keyframes slAll {
+      0%, 16%   { background: #19191f; border-color: #2a2a33; color: transparent; }
+      20%, 94%  { background: rgba(52,211,153,0.16); border-color: rgba(52,211,153,0.52); color: #34d399; }
+      97%, 100% { background: #19191f; border-color: #2a2a33; color: transparent; }
+    }
+    /* Specific slot (Chorshanba 5-para): turns green -> Teacher points (red) -> Manager clicks OFF */
+    .avail-cell.s-off { animation: slOff 12s infinite; }
+    @keyframes slOff {
+      0%, 16%   { background: #19191f; border-color: #2a2a33; color: transparent; }
+      20%, 32%  { background: rgba(52,211,153,0.16); border-color: rgba(52,211,153,0.52); color: #34d399; }
+      36%, 61%  { background: rgba(248,113,113,0.2);  border-color: rgba(248,113,113,0.8);  color: #f87171; }
+      64%, 100% { background: #19191f; border-color: #2a2a33; color: transparent; }
+    }
+
+    .avail-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 2px;
+      min-height: 28px;
+    }
+    .avail-legend {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .avail-saved {
+      font-size: 12.5px;
+      font-weight: 650;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(52,211,153,0.14);
+      border: 1px solid rgba(52,211,153,0.45);
+      color: #34d399;
+      animation: avSaved 12s infinite;
+    }
+    @keyframes avSaved {
+      0%, 69% { opacity: 0; transform: translateY(4px); }
+      74%, 94% { opacity: 1; transform: translateY(0); }
+      97%, 100% { opacity: 0; }
+    }
+
+    /* Manager cursor: starts away from button -> travels to Du-Ju -> clicks -> replies -> clicks OFF -> parks outside */
+    .s4-mgr {
+      animation: avMgr 12s infinite cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    @keyframes avMgr {
+      0%, 4%   { left: 22%; top: 52%; transform: scale(1); }
+      13%      { left: 73%; top: 8%;  transform: scale(1); }
+      16%      { left: 73%; top: 8%;  transform: scale(0.84); }
+      20%      { left: 73%; top: 8%;  transform: scale(1); }
+      27%, 45% { left: 68%; top: 38%; transform: scale(1); }
+      50%      { left: 53%; top: 69%; transform: scale(1); }
+      60%      { left: 53%; top: 69%; transform: scale(0.84); }
+      64%      { left: 53%; top: 69%; transform: scale(1); }
+      72%, 95% { left: 99%; top: 58%; transform: scale(1); }
+      100%     { left: 22%; top: 52%; transform: scale(1); }
+    }
+
+    /* Teacher cursor: comes to Chorshanba 5-para and sends chat bubble */
+    .s4-tch {
+      animation: avTch 12s infinite cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    @keyframes avTch {
+      0%, 25%  { left: 10%; top: 88%; opacity: 0; transform: scale(0.92); }
+      32%, 65% { left: 43%; top: 69%; opacity: 1; transform: scale(1); }
+      73%, 100%{ left: 10%; top: 88%; opacity: 0; transform: scale(0.92); }
+    }
+
+    .cursor-stack {
+      margin-top: 18px;
+      margin-left: -4px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    /* Chat-style speech bubbles */
+    .chat-bubble {
+      position: relative;
+      font-size: 14px;
+      font-weight: 650;
+      line-height: 1.3;
+      padding: 9px 14px;
+      border-radius: 4px 16px 16px 16px;
+      white-space: nowrap;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+    }
+    .chat-bubble::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: 10px;
+      width: 10px;
+      height: 10px;
+      transform: rotate(45deg);
+    }
+    .chat-tch {
+      background: #064e3b;
+      border: 1.5px solid #34d399;
+      color: #ecfdf5;
+      animation: tchSpeak 12s infinite;
+    }
+    .chat-tch::before {
+      background: #064e3b;
+      border-left: 1.5px solid #34d399;
+      border-top: 1.5px solid #34d399;
+    }
+    @keyframes tchSpeak {
+      0%, 31%  { opacity: 0; transform: translateY(6px) scale(0.94); }
+      35%, 49% { opacity: 1; transform: translateY(0) scale(1); }
+      53%, 100%{ opacity: 0; transform: translateY(-3px) scale(0.95); }
+    }
+
+    .chat-mgr {
+      background: #451a03;
+      border: 1.5px solid #fbbf24;
+      color: #fef3c7;
+      animation: mgrSpeak 12s infinite;
+    }
+    .chat-mgr::before {
+      background: #451a03;
+      border-left: 1.5px solid #fbbf24;
+      border-top: 1.5px solid #fbbf24;
+    }
+    @keyframes mgrSpeak {
+      0%, 48%  { opacity: 0; transform: translateY(6px) scale(0.94); }
+      52%, 67% { opacity: 1; transform: translateY(0) scale(1); }
+      71%, 100%{ opacity: 0; transform: translateY(-3px) scale(0.95); }
+    }
+
+    /* =====================================================================
+       SLIDE 5: BIG AI SCHEDULE GENERATOR (Top-Right Requirements + Manager -> 3 AI Cursors)
+       ===================================================================== */
+    .s5-stage {
+      position: relative;
+      width: 100%;
+    }
+    .s5-top {
+      display: grid;
+      grid-template-columns: 0.92fr 1.18fr;
+      gap: 28px;
+      align-items: end;
+    }
+    .ai-req-card {
+      background: #121215;
+      border: 1px solid #2e2e36;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.5);
+    }
+    .ai-req-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .ai-req-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .ai-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ai-field label {
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--ink-2);
+    }
+    .ai-select {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: #1a1a20;
+      border: 1px solid #30303a;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f4f4f5;
+    }
+    .ai-select .rc-ph { color: #64748b; font-weight: 500; }
+    .ai-select svg { color: #71717a; flex-shrink: 0; }
+
+    .ai-select.sel1 { animation: selBox1 13s infinite; }
+    .ai-select.sel2 { animation: selBox2 13s infinite; }
+    .ai-select.sel3 { animation: selBox3 13s infinite; }
+    .ai-select.sel4 { animation: selBox4 13s infinite; }
+    @keyframes selBox1 { 0%, 6% { border-color: #30303a; } 8%, 14% { border-color: #60a5fa; background: rgba(96,165,250,0.1); } 18%, 100% { border-color: #30303a; background: #1a1a20; } }
+    @keyframes selBox2 { 0%, 15% { border-color: #30303a; } 17%, 23% { border-color: #c084fc; background: rgba(192,132,252,0.1); } 27%, 100% { border-color: #30303a; background: #1a1a20; } }
+    @keyframes selBox3 { 0%, 24% { border-color: #30303a; } 26%, 32% { border-color: #34d399; background: rgba(52,211,153,0.1); } 36%, 100% { border-color: #30303a; background: #1a1a20; } }
+    @keyframes selBox4 { 0%, 33% { border-color: #30303a; } 35%, 41% { border-color: #fbbf24; background: rgba(251,191,36,0.1); } 45%, 100% { border-color: #30303a; background: #1a1a20; } }
+
+    .req-ph1 { animation: rqPh1 13s infinite; } .req-v1 { animation: rqV1 13s infinite; }
+    .req-ph2 { animation: rqPh2 13s infinite; } .req-v2 { animation: rqV2 13s infinite; }
+    .req-ph3 { animation: rqPh3 13s infinite; } .req-v3 { animation: rqV3 13s infinite; }
+    .req-ph4 { animation: rqPh4 13s infinite; } .req-v4 { animation: rqV4 13s infinite; }
+
+    @keyframes rqPh1 { 0%, 8%  { opacity: 1; } 10%, 96% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes rqV1  { 0%, 8%  { opacity: 0; } 11%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+    @keyframes rqPh2 { 0%, 17% { opacity: 1; } 19%, 96% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes rqV2  { 0%, 17% { opacity: 0; } 20%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+    @keyframes rqPh3 { 0%, 26% { opacity: 1; } 28%, 96% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes rqV3  { 0%, 26% { opacity: 0; } 29%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+    @keyframes rqPh4 { 0%, 35% { opacity: 1; } 37%, 96% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes rqV4  { 0%, 35% { opacity: 0; } 38%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+
+    .ai-card {
+      position: relative;
+      margin-top: 18px;
+      background: #121215;
+      border: 1px solid #2e2e36;
+      border-radius: 20px;
+      padding: 22px 26px;
+      box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: aiCardDone 13s infinite;
+    }
+    @keyframes aiCardDone {
+      0%, 75%  { border-color: #2e2e36; }
+      79%, 96% { border-color: #34d399; box-shadow: 0 0 0 1px rgba(52,211,153,0.3), 0 24px 50px -16px rgba(0, 0, 0, 0.55); }
+      99%, 100%{ border-color: #2e2e36; }
+    }
+    .ai-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .ai-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ai-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 10px;
+      background: #1b1b22;
+      border: 1px solid #2e2e38;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e4e4e7;
+    }
+    .ai-gen-btn {
+      display: inline-grid;
+      align-items: center;
+      justify-items: center;
+      padding: 10px 22px;
+      border-radius: 11px;
+      font-size: 14.5px;
+      font-weight: 700;
+      background: #f8fafc;
+      color: #0f172a;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      animation: aiGenBtn 13s infinite;
+    }
+    .ai-gen-btn > span { grid-area: 1 / 1; white-space: nowrap; }
+    .ai-gen-btn .lbl-go   { animation: aiLblGo   13s infinite; }
+    .ai-gen-btn .lbl-run  { animation: aiLblRun  13s infinite; }
+    .ai-gen-btn .lbl-done { animation: aiLblDone 13s infinite; }
+
+    @keyframes aiGenBtn {
+      0%, 44%  { transform: scale(1);    background: #f8fafc; color: #0f172a; }
+      46%      { transform: scale(0.93); background: #60a5fa; color: #0f172a; }
+      49%, 75% { transform: scale(1);    background: #3b82f6; color: #ffffff; box-shadow: 0 0 24px rgba(59,130,246,0.5); }
+      78%, 96% { transform: scale(1);    background: #34d399; color: #052e16; box-shadow: 0 0 24px rgba(52,211,153,0.45); }
+      99%, 100%{ transform: scale(1);    background: #f8fafc; color: #0f172a; }
+    }
+    @keyframes aiLblGo   { 0%, 46% { opacity: 1; } 48%, 96% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes aiLblRun  { 0%, 46% { opacity: 0; } 49%, 75% { opacity: 1; } 78%, 100% { opacity: 0; } }
+    @keyframes aiLblDone { 0%, 76% { opacity: 0; } 79%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+
+    .ai-big-grid {
+      display: grid;
+      grid-template-columns: 92px repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+    .ai-day {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #262630;
+    }
+    .ai-para {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #e4e4e7;
+    }
+    .ai-para small {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .ai-slot {
+      height: 82px;
+      border-radius: 12px;
+      border: 1px dashed #2a2a34;
+      background: #17171d;
+      position: relative;
+    }
+    .ai-lesson {
+      position: absolute;
+      inset: 4px;
+      border-radius: 9px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      opacity: 0;
+      transform: scale(0.88);
+      background: #1f2430;
+      border: 1px solid #333b4d;
+    }
+    .ai-lesson strong {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ai-lesson span {
+      font-size: 11.5px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ai-lesson.b-violet { border-left: 3px solid var(--violet); }
+    .ai-lesson.b-blue   { border-left: 3px solid var(--blue); }
+    .ai-lesson.b-green  { border-left: 3px solid var(--green); }
+    .ai-lesson.b-amber  { border-left: 3px solid var(--orange); }
+
+    .p-1 { animation: pop1 13s infinite; }
+    .p-2 { animation: pop2 13s infinite; }
+    .p-3 { animation: pop3 13s infinite; }
+    .p-4 { animation: pop4 13s infinite; }
+    .p-5 { animation: pop5 13s infinite; }
+    .p-6 { animation: pop6 13s infinite; }
+    @keyframes pop1 { 0%, 51% { opacity: 0; transform: scale(0.86); } 55%, 96% { opacity: 1; transform: scale(1); } 99%, 100% { opacity: 0; } }
+    @keyframes pop2 { 0%, 55% { opacity: 0; transform: scale(0.86); } 59%, 96% { opacity: 1; transform: scale(1); } 99%, 100% { opacity: 0; } }
+    @keyframes pop3 { 0%, 59% { opacity: 0; transform: scale(0.86); } 63%, 96% { opacity: 1; transform: scale(1); } 99%, 100% { opacity: 0; } }
+    @keyframes pop4 { 0%, 63% { opacity: 0; transform: scale(0.86); } 67%, 96% { opacity: 1; transform: scale(1); } 99%, 100% { opacity: 0; } }
+    @keyframes pop5 { 0%, 67% { opacity: 0; transform: scale(0.86); } 71%, 96% { opacity: 1; transform: scale(1); } 99%, 100% { opacity: 0; } }
+    @keyframes pop6 { 0%, 71% { opacity: 0; transform: scale(0.86); } 75%, 96% { opacity: 1; transform: scale(1); } 99%, 100% { opacity: 0; } }
+
+    /* Manager cursor: pinpoint hits on Group -> Subject -> Teacher -> Room -> Generate -> parks outside */
+    .s5-mgr {
+      animation: s5Mgr 13s infinite cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    @keyframes s5Mgr {
+      0%, 2%   { left: 36%; top: 26%; transform: scale(1); }
+      7%       { left: 52.5%; top: 11%; transform: scale(1); }
+      9%       { left: 52.5%; top: 11%; transform: scale(0.84); }
+      11%      { left: 52.5%; top: 11%; transform: scale(1); }
+      16%      { left: 65.7%; top: 11%; transform: scale(1); }
+      18%      { left: 65.7%; top: 11%; transform: scale(0.84); }
+      20%      { left: 65.7%; top: 11%; transform: scale(1); }
+      25%      { left: 79.0%; top: 11%; transform: scale(1); }
+      27%      { left: 79.0%; top: 11%; transform: scale(0.84); }
+      29%      { left: 79.0%; top: 11%; transform: scale(1); }
+      34%      { left: 92.3%; top: 11%; transform: scale(1); }
+      36%      { left: 92.3%; top: 11%; transform: scale(0.84); }
+      38%      { left: 92.3%; top: 11%; transform: scale(1); }
+      44%      { left: 88.5%; top: 28%; transform: scale(1); }
+      46%      { left: 88.5%; top: 28%; transform: scale(0.84); }
+      49%      { left: 88.5%; top: 28%; transform: scale(1); }
+      54%, 96% { left: 99%;   top: 44%; transform: scale(1); }
+      100%     { left: 36%;   top: 26%; transform: scale(1); }
+    }
+
+    /* 3 Fast AI Cursors swarming the grid right after Generate is clicked */
+    .s5-ai1 { animation: s5Ai1 13s infinite cubic-bezier(0.4, 0, 0.2, 1); }
+    .s5-ai2 { animation: s5Ai2 13s infinite cubic-bezier(0.4, 0, 0.2, 1); }
+    .s5-ai3 { animation: s5Ai3 13s infinite cubic-bezier(0.4, 0, 0.2, 1); }
+
+    @keyframes s5Ai1 {
+      0%, 47%  { left: 88%; top: 30%; opacity: 0; transform: scale(0.8); }
+      51%      { left: 16%; top: 48%; opacity: 1; transform: scale(1); }
+      59%      { left: 52%; top: 48%; opacity: 1; transform: scale(1.04); }
+      67%      { left: 84%; top: 48%; opacity: 1; transform: scale(0.95); }
+      74%      { left: 34%; top: 48%; opacity: 1; transform: scale(1); }
+      79%, 100%{ left: 102%; top: 48%; opacity: 0; transform: scale(0.85); }
+    }
+    @keyframes s5Ai2 {
+      0%, 48%  { left: 88%; top: 30%; opacity: 0; transform: scale(0.8); }
+      52%      { left: 34%; top: 68%; opacity: 1; transform: scale(1); }
+      60%      { left: 68%; top: 68%; opacity: 1; transform: scale(1.04); }
+      68%      { left: 16%; top: 68%; opacity: 1; transform: scale(0.95); }
+      75%      { left: 84%; top: 68%; opacity: 1; transform: scale(1); }
+      80%, 100%{ left: 102%; top: 68%; opacity: 0; transform: scale(0.85); }
+    }
+    @keyframes s5Ai3 {
+      0%, 49%  { left: 88%; top: 30%; opacity: 0; transform: scale(0.8); }
+      54%      { left: 52%; top: 87%; opacity: 1; transform: scale(1); }
+      63%      { left: 16%; top: 87%; opacity: 1; transform: scale(1.04); }
+      72%      { left: 68%; top: 87%; opacity: 1; transform: scale(0.95); }
+      80%, 100%{ left: 102%; top: 87%; opacity: 0; transform: scale(0.85); }
+    }
+
+    /* =====================================================================
+       SLIDE 6: FULL-SCALE REAL SCHEDULE / MANAGE (3 Paras, No Day/Time, Build Japanese Lesson from 0)
+       ===================================================================== */
+    .rm-card {
+      position: relative;
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      background: #0d0d10;
+      border: 1px solid #2a2a33;
+      border-radius: 18px;
+      box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.6);
+      animation: rmCardDone 15s infinite;
+    }
+    @keyframes rmCardDone {
+      0%, 81%  { border-color: #2a2a33; }
+      85%, 96% { border-color: #34d399; box-shadow: 0 0 0 1px rgba(52,211,153,0.28), 0 24px 50px -16px rgba(0, 0, 0, 0.6); }
+      98%, 100%{ border-color: #2a2a33; }
+    }
+    .rm-side {
+      background: #131317;
+      border-right: 1px solid #262630;
+      border-radius: 18px 0 0 18px;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .rm-sec {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .rm-sec + .rm-sec {
+      padding-top: 10px;
+      border-top: 1px solid #22222b;
+    }
+    .rm-sec-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .rm-sec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .rm-side-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      background: #1b1b22;
+      border: 1px solid #2c2c36;
+      color: #e4e4e7;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .rm-side-pill.p-sub { border-color: rgba(192,132,252,0.55); background: rgba(192,132,252,0.12); color: #e9d5ff; }
+    .rm-side-pill.p-grp { border-color: rgba(96,165,250,0.55);  background: rgba(96,165,250,0.12);  color: #dbeafe; }
+    .rm-side-pill.p-tch { border-color: rgba(52,211,153,0.55);  background: rgba(52,211,153,0.12);  color: #d1fae5; }
+    .rm-side-pill.p-rm  { border-color: rgba(251,191,36,0.55);  background: rgba(251,191,36,0.12);  color: #fef3c7; }
+
+    .cdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .cdot-orange { background: var(--orange); }
+    .cdot-blue   { background: var(--blue); }
+    .cdot-green  { background: var(--green); }
+    .cdot-violet { background: var(--violet); }
+
+    /* Right Table Area with crisp real-app grid borders (Para + 3 Group Columns only) */
+    .rm-table {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      border-radius: 0 18px 18px 0;
+      overflow: hidden;
+    }
+    .rm-dept-row {
+      display: grid;
+      grid-template-columns: 78px repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid #24242d;
+    }
+    .rm-dept-label {
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #e4e4e7;
+      display: flex;
+      align-items: center;
+      border-right: 1px solid #24242d;
+    }
+    .rm-dept-cell {
+      padding: 6px 9px;
+      border-right: 1px solid #24242d;
+      display: flex;
+      align-items: center;
+    }
+    .rm-dept-cell:last-child { border-right: none; }
+
+    .rm-pill-slot {
+      width: 100%;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid #2d2d37;
+      background: #16161c;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 650;
+      color: #f4f4f5;
+    }
+    .rm-pill-slot .bar-o { border-left: 3px solid var(--orange); padding-left: 7px; }
+    .rm-pill-slot .bar-b { border-left: 3px solid var(--blue);   padding-left: 7px; }
+    .rm-pill-slot .bar-g { border-left: 3px solid var(--green);  padding-left: 7px; }
+
+    /* Cohort Header Bar (Para | 24A | JP-25F | 23A) */
+    .rm-head-row {
+      display: grid;
+      grid-template-columns: 78px repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid #24242d;
+      background: #101014;
+    }
+    .rm-th {
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #a1a1aa;
+      text-align: center;
+      border-right: 1px solid #24242d;
+    }
+    .rm-th:last-child { border-right: none; }
+    .rm-th.o { border-top: 3px solid var(--orange); color: #fbbf24; }
+    .rm-th.b { border-top: 3px solid var(--blue);   color: #60a5fa; }
+    .rm-th.g { border-top: 3px solid var(--green);  color: #34d399; }
+
+    /* 3 Para Schedule Rows with crisp grid borders */
+    .rm-para-row {
+      display: grid;
+      grid-template-columns: 78px repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid #24242d;
+      min-height: 114px;
+    }
+    .rm-para-row:last-child { border-bottom: none; }
+    .rm-td {
+      padding: 8px 10px;
+      border-right: 1px solid #24242d;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .rm-td:last-child { border-right: none; }
+    .rm-num-td {
+      font-size: 16px;
+      font-weight: 750;
+      color: #e4e4e7;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rm-dropzone {
+      width: 100%;
+      height: 100%;
+      min-height: 96px;
+      border-radius: 10px;
+      border: 1px dashed #262630;
+      background: #0f0f13;
+      position: relative;
+    }
+
+    /* Exact Image-1 Lesson Card inside Schedule Cell */
+    .rm-lcard {
+      width: 100%;
+      height: 100%;
+      background: #141418;
+      border: 1px solid #2e2e37;
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .rm-lcard.build-card {
+      position: relative;
+      animation: rmBuildCard 15s infinite;
+    }
+    @keyframes rmBuildCard {
+      0%, 14%  { border-style: dashed; border-color: #2c2c38; background: #101014; }
+      18%, 81% { border-style: solid;  border-color: #3a3a48; background: #141418; }
+      85%, 96% { border-style: solid;  border-color: rgba(52,211,153,0.7); background: #131e1b; }
+      98%, 100%{ border-style: dashed; border-color: #2c2c38; background: #101014; }
+    }
+    .rm-lc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .rm-lc-top strong {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f4f4f5;
+      white-space: nowrap;
+    }
+    .rm-lc-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #8f8f9c;
+      flex-shrink: 0;
+    }
+    .rm-lc-pill-wrap {
+      position: relative;
+      width: fit-content;
+    }
+    .rm-lc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      width: fit-content;
+      padding: 2px 9px;
+      border-radius: 6px;
+      background: #1f1f25;
+      border: 1px solid #30303a;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #e4e4e7;
+    }
+    .rm-lc-pill.dd-active {
+      animation: rmPillFocus 15s infinite;
+    }
+    @keyframes rmPillFocus {
+      0%, 22%  { border-color: #30303a; background: #1f1f25; }
+      24%, 39% { border-color: #60a5fa; background: rgba(96,165,250,0.14); }
+      42%, 100%{ border-color: #30303a; background: #1f1f25; }
+    }
+
+    /* Group Dropdown Menu (shows column groups: IT Group, JP-25F) */
+    .rm-dd {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 5px);
+      width: 144px;
+      background: #1a1b23;
+      border: 1px solid #3b3d4e;
+      border-radius: 9px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.72);
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-4px) scale(0.96);
+      animation: rmDdOpen 15s infinite;
+    }
+    @keyframes rmDdOpen {
+      0%, 23%  { opacity: 0; transform: translateY(-4px) scale(0.96); }
+      26%, 38% { opacity: 1; transform: translateY(0) scale(1); }
+      41%, 100%{ opacity: 0; transform: translateY(-4px) scale(0.96); }
+    }
+    .rm-dd-opt {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+    .rm-dd-opt.pick-jp {
+      animation: rmDdPick 15s infinite;
+    }
+    @keyframes rmDdPick {
+      0%, 30%  { background: transparent; color: #cbd5e1; }
+      33%, 39% { background: rgba(96,165,250,0.22); color: #ffffff; }
+      42%, 100%{ background: transparent; color: #cbd5e1; }
+    }
+
+    /* Scoped Slide 6 placeholder -> auto IT Group -> JP-25F -> Haruto Ito -> A101 */
+    .s6-ph1 { animation: s6Ph1 15s infinite; } .s6-v1 { animation: s6V1 15s infinite; }
+    .s6-ph2 { animation: s6Ph2 15s infinite; } .s6-g0 { animation: s6G0 15s infinite; } .s6-v2 { animation: s6V2 15s infinite; }
+    .s6-ph3 { animation: s6Ph3 15s infinite; } .s6-v3 { animation: s6V3 15s infinite; }
+    .s6-ph4 { animation: s6Ph4 15s infinite; } .s6-v4 { animation: s6V4 15s infinite; }
+
+    @keyframes s6Ph1 { 0%, 15% { opacity: 1; } 17%, 96% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes s6V1  { 0%, 15% { opacity: 0; } 18%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+
+    /* Group pill: Guruh (0-15%) -> auto IT Group (17-37%) -> JP-25F (39-96%) */
+    @keyframes s6Ph2 { 0%, 15% { opacity: 1; } 17%, 96% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes s6G0  { 0%, 15% { opacity: 0; } 18%, 37% { opacity: 1; } 39%, 100% { opacity: 0; } }
+    @keyframes s6V2  { 0%, 37% { opacity: 0; } 40%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+
+    @keyframes s6Ph3 { 0%, 58% { opacity: 1; } 60%, 96% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes s6V3  { 0%, 58% { opacity: 0; } 61%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+
+    @keyframes s6Ph4 { 0%, 79% { opacity: 1; } 81%, 96% { opacity: 0; } 99%, 100% { opacity: 1; } }
+    @keyframes s6V4  { 0%, 79% { opacity: 0; } 82%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+
+    .rm-lc-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #a1a1aa;
+      line-height: 1.15;
+    }
+
+    /* 3 Flying Chips from Sidebar (Subject, Teacher, Room) -> Japanese Lesson Card */
+    .s6-fly {
+      position: absolute;
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+      pointer-events: none;
+      z-index: 30;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    .s6-fly.f1 { background: #c084fc; animation: s6f1 15s infinite cubic-bezier(0.35, 0, 0.25, 1); }
+    .s6-fly.f3 { background: #34d399; animation: s6f3 15s infinite cubic-bezier(0.35, 0, 0.25, 1); }
+    .s6-fly.f4 { background: #fbbf24; animation: s6f4 15s infinite cubic-bezier(0.35, 0, 0.25, 1); }
+
+    @keyframes s6f1 {
+      0%, 5%   { left: 2%;  top: 9%;  opacity: 0; transform: scale(0.95); }
+      8%       { left: 2%;  top: 9%;  opacity: 1; transform: scale(1.05); }
+      16%      { left: 53%; top: 28%; opacity: 1; transform: scale(1); }
+      19%, 100%{ left: 53%; top: 28%; opacity: 0; transform: scale(0.9); }
+    }
+    @keyframes s6f3 {
+      0%, 46%  { left: 2%;  top: 58%; opacity: 0; transform: scale(0.95); }
+      49%      { left: 2%;  top: 58%; opacity: 1; transform: scale(1.05); }
+      59%      { left: 53%; top: 40%; opacity: 1; transform: scale(1); }
+      62%, 100%{ left: 53%; top: 40%; opacity: 0; transform: scale(0.9); }
+    }
+    @keyframes s6f4 {
+      0%, 67%  { left: 2%;  top: 82%; opacity: 0; transform: scale(0.95); }
+      70%      { left: 2%;  top: 82%; opacity: 1; transform: scale(1.05); }
+      80%      { left: 53%; top: 45%; opacity: 1; transform: scale(1); }
+      83%, 100%{ left: 53%; top: 45%; opacity: 0; transform: scale(0.9); }
+    }
+
+    /* Manager cursor: drags Japanese N5 (auto IT Group) -> opens group dropdown -> picks JP-25F -> drags Haruto Ito -> drags A101 -> parks outside */
+    .s6-mgr {
+      animation: rmCurPath 15s infinite cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    @keyframes rmCurPath {
+      0%, 2%   { left: 32%; top: 34%; transform: scale(1); }
+      6%       { left: 6%;  top: 11%; transform: scale(1); }
+      8%       { left: 6%;  top: 11%; transform: scale(0.84); }
+      16%      { left: 58%; top: 30%; transform: scale(0.84); }
+      19%      { left: 58%; top: 30%; transform: scale(1); }
+      22%      { left: 57%; top: 36%; transform: scale(1); }
+      24%      { left: 57%; top: 36%; transform: scale(0.84); }
+      27%      { left: 57%; top: 36%; transform: scale(1); }
+      33%      { left: 57%; top: 48%; transform: scale(1); }
+      36%      { left: 57%; top: 48%; transform: scale(0.84); }
+      39%      { left: 57%; top: 48%; transform: scale(1); }
+      46%      { left: 6%;  top: 60%; transform: scale(1); }
+      49%      { left: 6%;  top: 60%; transform: scale(0.84); }
+      59%      { left: 58%; top: 42%; transform: scale(0.84); }
+      62%      { left: 58%; top: 42%; transform: scale(1); }
+      67%      { left: 5%;  top: 84%; transform: scale(1); }
+      70%      { left: 5%;  top: 84%; transform: scale(0.84); }
+      80%      { left: 58%; top: 47%; transform: scale(0.84); }
+      85%, 96% { left: 99%; top: 48%; transform: scale(1); }
+      100%     { left: 32%; top: 34%; transform: scale(1); }
+    }
+
+    .rm-toast {
+      position: absolute;
+      right: 18px;
+      bottom: 14px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(52,211,153,0.16);
+      border: 1px solid rgba(52,211,153,0.5);
+      color: #34d399;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 35;
+      animation: rmToastAnim 15s infinite;
+    }
+    @keyframes rmToastAnim {
+      0%, 81%  { opacity: 0; transform: translateY(6px); }
+      85%, 96% { opacity: 1; transform: translateY(0); }
+      98%, 100%{ opacity: 0; }
+    }
+
+    /* =====================================================================
+       SLIDE 7: LIVE CONFLICT GUARD (Red Block -> Safe Move to 2-para)
+       ===================================================================== */
+    .s7-stage {
+      position: relative;
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .s7-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .s7-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .s7-card.g1 { animation: s7GlowRed 10s infinite; }
+    .s7-card.g3 { animation: s7GlowRed 10s infinite; }
+    @keyframes s7GlowRed {
+      0%, 26%  { border-color: var(--border); background: var(--surface); box-shadow: none; }
+      30%, 58% { border-color: rgba(248,113,113,0.92); background: #33232c; box-shadow: 0 0 0 1px rgba(248,113,113,0.4), 0 0 32px -4px rgba(248,113,113,0.5); }
+      63%, 100%{ border-color: var(--border); background: var(--surface); box-shadow: none; }
+    }
+
+    .guard-card {
+      position: relative;
+      background: #121215;
+      border: 1px solid #2e2e36;
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: guardBorder 10s infinite;
+    }
+    @keyframes guardBorder {
+      0%, 26%  { border-color: #2e2e36; }
+      30%, 58% { border-color: rgba(248,113,113,0.85); }
+      68%, 94% { border-color: #34d399; }
+      97%, 100%{ border-color: #2e2e36; }
+    }
+    .guard-grid {
+      display: grid;
+      grid-template-columns: 76px repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: stretch;
+    }
+    .guard-head {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 750;
+      padding: 6px 0;
+      border-top: 3px solid var(--border);
+    }
+    .guard-head.o { border-top-color: var(--orange); color: #fbbf24; }
+    .guard-head.b { border-top-color: var(--blue);   color: #60a5fa; }
+    .guard-para {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 750;
+      color: #e4e4e7;
+    }
+    .guard-para small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+
+    .guard-slot {
+      min-height: 108px;
+      border-radius: 12px;
+      border: 1px dashed #2d2d38;
+      background: #16161c;
+      padding: 0;
+      position: relative;
+    }
+    .guard-slot.conflict-slot {
+      animation: gSlotRed 10s infinite;
+    }
+    @keyframes gSlotRed {
+      0%, 25%  { border-color: #2d2d38; background: #16161c; transform: translateX(0); }
+      28%      { border-color: #f87171; background: rgba(248,113,113,0.16); transform: translateX(-5px); }
+      31%      { border-color: #f87171; background: rgba(248,113,113,0.16); transform: translateX(5px); }
+      34%      { border-color: #f87171; background: rgba(248,113,113,0.16); transform: translateX(-4px); }
+      37%, 57% { border-color: #f87171; background: rgba(248,113,113,0.14); transform: translateX(0); }
+      62%, 100%{ border-color: #2d2d38; background: #16161c; transform: translateX(0); }
+    }
+
+    .guard-slot.safe-slot {
+      animation: gSlotGreen 10s infinite;
+    }
+    .guard-slot.safe-slot .rm-lcard {
+      animation: gSafeShow 10s infinite;
+    }
+    @keyframes gSlotGreen {
+      0%, 63%  { border-style: dashed; border-color: #2d2d38; background: #16161c; }
+      68%, 94% { border-style: solid;  border-color: rgba(52,211,153,0.7); background: #131f1c; }
+      97%, 100%{ border-style: dashed; border-color: #2d2d38; background: #16161c; }
+    }
+    @keyframes gSafeShow {
+      0%, 66%  { opacity: 0; transform: scale(0.94); }
+      70%, 94% { opacity: 1; transform: scale(1); }
+      97%, 100%{ opacity: 0; }
+    }
+
+    .guard-footer {
+      min-height: 36px;
+      display: grid;
+      align-items: center;
+    }
+    .guard-footer > * { grid-area: 1 / 1; }
+    .guard-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .guard-banner.err {
+      background: rgba(248,113,113,0.16);
+      border: 1px solid rgba(248,113,113,0.55);
+      color: #fca5a5;
+      animation: gErrBanner 10s infinite;
+    }
+    .guard-banner.ok {
+      background: rgba(52,211,153,0.16);
+      border: 1px solid rgba(52,211,153,0.55);
+      color: #34d399;
+      animation: gOkBanner 10s infinite;
+    }
+    @keyframes gErrBanner { 0%, 27% { opacity: 0; transform: translateY(5px); } 31%, 57% { opacity: 1; transform: translateY(0); } 61%, 100% { opacity: 0; } }
+    @keyframes gOkBanner  { 0%, 66% { opacity: 0; transform: translateY(5px); } 71%, 94% { opacity: 1; transform: translateY(0); } 97%, 100% { opacity: 0; } }
+
+    .s7-float {
+      position: absolute;
+      width: 242px;
+      height: 112px;
+      border-radius: 11px;
+      background: #1b2232;
+      border: 1.5px solid #60a5fa;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      z-index: 30;
+      pointer-events: none;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65);
+      animation: s7FloatAnim 10s infinite cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    @keyframes s7FloatAnim {
+      0%, 5%   { left: 16%; top: 54%; opacity: 0; transform: scale(0.95); }
+      9%       { left: 16%; top: 54%; opacity: 1; transform: scale(1.03) rotate(-1.5deg); }
+      25%, 28% { left: 56%; top: 18%; opacity: 1; transform: scale(1.02) rotate(0deg); border-color: #f87171; background: #2c181d; }
+      38%, 55% { left: 56%; top: 18%; opacity: 1; transform: scale(1.02) rotate(0deg); border-color: #f87171; background: #2c181d; }
+      65%, 67% { left: 56%; top: 54%; opacity: 1; transform: scale(1.02) rotate(0deg); border-color: #34d399; background: #14241f; }
+      70%, 100%{ left: 56%; top: 54%; opacity: 0; transform: scale(0.95); }
+    }
+
+    .s7-mgr {
+      animation: s7MgrPath 10s infinite cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    @keyframes s7MgrPath {
+      0%, 4%   { left: 26%; top: 64%; transform: scale(1); }
+      9%       { left: 26%; top: 64%; transform: scale(0.84); }
+      26%, 55% { left: 68%; top: 28%; transform: scale(0.84); }
+      66%, 69% { left: 68%; top: 64%; transform: scale(0.84); }
+      74%      { left: 68%; top: 64%; transform: scale(1); }
+      79%, 95% { left: 99%; top: 54%; transform: scale(1); }
+      100%     { left: 26%; top: 64%; transform: scale(1); }
+    }
+
+    /* =====================================================================
+       SLIDE 8: 5-STEP CHECKLIST FINALE (Glowing cards + Manager check-off)
+       ===================================================================== */
+    .s8-stage {
+      position: relative;
+      margin-top: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .s8-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .s8-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 20px;
+      min-height: 205px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.2s ease;
+    }
+    .s8-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .s8-check {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: transparent;
+      flex-shrink: 0;
+    }
+    .s8-title {
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .s8-desc {
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+
+    .s8-card.c1 { animation: s8C1 10s infinite; } .s8-card.c1 .s8-check { animation: s8K1 10s infinite; }
+    .s8-card.c2 { animation: s8C2 10s infinite; } .s8-card.c2 .s8-check { animation: s8K2 10s infinite; }
+    .s8-card.c3 { animation: s8C3 10s infinite; } .s8-card.c3 .s8-check { animation: s8K3 10s infinite; }
+    .s8-card.c4 { animation: s8C4 10s infinite; } .s8-card.c4 .s8-check { animation: s8K4 10s infinite; }
+    .s8-card.c5 { animation: s8C5 10s infinite; } .s8-card.c5 .s8-check { animation: s8K5 10s infinite; }
+
+    @keyframes s8C1 { 0%, 8%  { border-color: var(--border); box-shadow: none; } 12%, 24% { border-color: rgba(192,132,252,0.9); background: #2d2942; box-shadow: 0 0 28px -4px rgba(192,132,252,0.45); } 28%, 94% { border-color: rgba(52,211,153,0.45); background: var(--surface); box-shadow: none; } 97%, 100% { border-color: var(--border); box-shadow: none; } }
+    @keyframes s8C2 { 0%, 22% { border-color: var(--border); box-shadow: none; } 26%, 38% { border-color: rgba(52,211,153,0.9);  background: #23373f; box-shadow: 0 0 28px -4px rgba(52,211,153,0.45); }  42%, 94% { border-color: rgba(52,211,153,0.45); background: var(--surface); box-shadow: none; } 97%, 100% { border-color: var(--border); box-shadow: none; } }
+    @keyframes s8C3 { 0%, 36% { border-color: var(--border); box-shadow: none; } 40%, 52% { border-color: rgba(96,165,250,0.9);  background: #24334b; box-shadow: 0 0 28px -4px rgba(96,165,250,0.45); }  56%, 94% { border-color: rgba(52,211,153,0.45); background: var(--surface); box-shadow: none; } 97%, 100% { border-color: var(--border); box-shadow: none; } }
+    @keyframes s8C4 { 0%, 50% { border-color: var(--border); box-shadow: none; } 54%, 66% { border-color: rgba(251,191,36,0.9);  background: #363233; box-shadow: 0 0 28px -4px rgba(251,191,36,0.45); }  70%, 94% { border-color: rgba(52,211,153,0.45); background: var(--surface); box-shadow: none; } 97%, 100% { border-color: var(--border); box-shadow: none; } }
+    @keyframes s8C5 { 0%, 64% { border-color: var(--border); box-shadow: none; } 68%, 94% { border-color: rgba(52,211,153,0.95); background: #22383b; box-shadow: 0 0 32px -4px rgba(52,211,153,0.55); } 97%, 100% { border-color: var(--border); box-shadow: none; } }
+
+    @keyframes s8K1 { 0%, 11% { background: var(--surface-2); border-color: var(--border-strong); color: transparent; } 14%, 94% { background: rgba(52,211,153,0.2); border-color: #34d399; color: #34d399; } 97%, 100% { background: var(--surface-2); color: transparent; } }
+    @keyframes s8K2 { 0%, 25% { background: var(--surface-2); border-color: var(--border-strong); color: transparent; } 28%, 94% { background: rgba(52,211,153,0.2); border-color: #34d399; color: #34d399; } 97%, 100% { background: var(--surface-2); color: transparent; } }
+    @keyframes s8K3 { 0%, 39% { background: var(--surface-2); border-color: var(--border-strong); color: transparent; } 42%, 94% { background: rgba(52,211,153,0.2); border-color: #34d399; color: #34d399; } 97%, 100% { background: var(--surface-2); color: transparent; } }
+    @keyframes s8K4 { 0%, 53% { background: var(--surface-2); border-color: var(--border-strong); color: transparent; } 56%, 94% { background: rgba(52,211,153,0.2); border-color: #34d399; color: #34d399; } 97%, 100% { background: var(--surface-2); color: transparent; } }
+    @keyframes s8K5 { 0%, 67% { background: var(--surface-2); border-color: var(--border-strong); color: transparent; } 70%, 94% { background: rgba(52,211,153,0.25); border-color: #34d399; color: #34d399; } 97%, 100% { background: var(--surface-2); color: transparent; } }
+
+    .s8-ready {
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: rgba(52,211,153,0.14);
+      border: 1.5px solid rgba(52,211,153,0.55);
+      color: #6ee7b7;
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px -8px rgba(52,211,153,0.35);
+      animation: s8ReadyAnim 10s infinite;
+    }
+    @keyframes s8ReadyAnim {
+      0%, 67%  { opacity: 0.25; transform: translateY(4px) scale(0.97); }
+      72%, 94% { opacity: 1;    transform: translateY(0) scale(1); }
+      97%, 100%{ opacity: 0.25; transform: translateY(4px) scale(0.97); }
+    }
+
+    .s8-mgr {
+      animation: s8MgrPath 10s infinite cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    @keyframes s8MgrPath {
+      0%, 3%   { left: 4%;  top: 70%; transform: scale(1); }
+      10%      { left: 16%; top: 14%; transform: scale(1); }
+      13%      { left: 16%; top: 14%; transform: scale(0.84); }
+      24%      { left: 36%; top: 14%; transform: scale(1); }
+      27%      { left: 36%; top: 14%; transform: scale(0.84); }
+      38%      { left: 56%; top: 14%; transform: scale(1); }
+      41%      { left: 56%; top: 14%; transform: scale(0.84); }
+      52%      { left: 76%; top: 14%; transform: scale(1); }
+      55%      { left: 76%; top: 14%; transform: scale(0.84); }
+      66%      { left: 95%; top: 14%; transform: scale(1); }
+      69%      { left: 95%; top: 14%; transform: scale(0.84); }
+      76%, 95% { left: 99%; top: 56%; transform: scale(1); }
+      100%     { left: 4%;  top: 70%; transform: scale(1); }
+    }
+
+    /* Minimal floating icon-only controls (no border, no bar) */
+    .controls {
+      position: fixed;
+      bottom: 22px;
+      right: 28px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 50;
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      transform: translateY(-1px);
+    }
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    @media (max-width: 980px) {
+      .slide { padding: 20px 20px 72px; overflow-y: auto; justify-content: flex-start; }
+      .split, .split-wide, .ai-layout, .real-manage { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { overflow: visible; height: auto; width: auto; background: #1c2331; }
+      .controls, .progress { display: none !important; }
+      .slide { position: relative; inset: auto; opacity: 1 !important; transform: none !important; pointer-events: auto !important; page-break-after: always; height: 100vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+
+  <main class="deck">
+
+    <!-- ==================== SLIDE 1: BOLD TYPOGRAPHIC HERO + FAST MULTIPLAYER CURSORS ==================== -->
+    <section class="slide active" data-label="01 · Kirish">
+      <div class="hero-wrap">
+        <h1 class="hero-title">
+          Dars jadvalini<br />
+          <span class="accent-word">oson va xatosiz</span> tuzish
+        </h1>
+        <p class="hero-sub">
+          Amaliy qo'llanma · Hover orqali batafsil izohlar
+        </p>
+
+        <!-- Cursor 1: Super Admin -->
+        <div class="mp-cursor mp-1">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#c084fc" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="mp-tag" style="background:#c084fc;">Super Admin</span>
+        </div>
+
+        <!-- Cursor 2: AI Solver -->
+        <div class="mp-cursor mp-2">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#60a5fa" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="mp-tag" style="background:#60a5fa;">AI Generator</span>
+        </div>
+
+        <!-- Cursor 3: Teacher -->
+        <div class="mp-cursor mp-3">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#34d399" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="mp-tag" style="background:#34d399;">Teacher</span>
+        </div>
+
+        <!-- Cursor 4: Manager -->
+        <div class="mp-cursor mp-4">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="mp-tag" style="background:#fbbf24;">Manager</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: BIG PLAIN-UZBEK ROLES + MULTIPLAYER CURSORS ==================== -->
+    <section class="slide" data-label="02 · Rollar">
+      <div class="roles-stage">
+        <h2 style="font-size: clamp(32px, 4vw, 48px); margin-bottom: 6px;">Tizimda kim qanday ishlaydi?</h2>
+        <p class="sub" style="font-size: 16px;">4 ta oddiy rol — har birining o'z vazifasi bor</p>
+
+        <div class="roles-grid">
+          <div class="role-big r1 tip" data-tip="Tizimning bosh egasi (1 kishi). Manager, Admin va O'qituvchilarni qo'shadi va rollarini belgilaydi.">
+            <span class="tag tag-violet" style="width:fit-content; font-size:12px; padding:4px 12px;">1 · Super Admin</span>
+            <div>
+              <h3>Bosh boshqaruvchi <span class="tip-badge">?</span></h3>
+              <p class="role-plain" style="margin-top:6px;">Barcha xodim va ustozlarni tizimga qo'shadi</p>
+            </div>
+          </div>
+
+          <div class="role-big r3 tip" data-tip="Butun o'quv tizimini boshqaradi: dars jadvali tuzish, o'quvchilar va guruhlarni kiritish, o'qituvchilar, xonalar hamda fanlarni yuritish.">
+            <span class="tag tag-orange" style="width:fit-content; font-size:12px; padding:4px 12px;">2 · Manager</span>
+            <div>
+              <h3>Bosh yordamchi <span class="tip-badge">?</span></h3>
+              <p class="role-plain" style="margin-top:6px;">Butun o'quv tizimi, jadval, o'quvchi va ustozlarni boshqaradi</p>
+            </div>
+          </div>
+
+          <div class="role-big r2 tip" data-tip="Asosan dasturchilar va texnik mutaxassislar uchun: API kalitlar, integratsiyalar va oddiy kundalik boshqaruv ishlari.">
+            <span class="tag tag-blue" style="width:fit-content; font-size:12px; padding:4px 12px;">3 · Admin</span>
+            <div>
+              <h3>Texnik admin <span class="tip-badge">?</span></h3>
+              <p class="role-plain" style="margin-top:6px;">Dasturchilar uchun texnik sozlamalar va oddiy ishlar</p>
+            </div>
+          </div>
+
+          <div class="role-big r4 tip" data-tip="Email orqali vaqtinchalik parol olib kiradi. Dars jadvallarini, o'z ish vaqtlari va darslarini ko'radi, hamda talabalar davomati va baholarini (Attendance & Grades) boshqaradi.">
+            <span class="tag tag-green" style="width:fit-content; font-size:12px; padding:4px 12px;">4 · Teacher</span>
+            <div>
+              <h3>O'qituvchi <span class="tip-badge">?</span></h3>
+              <p class="role-plain" style="margin-top:6px;">Jadval va darslarini ko'radi, davomat hamda baholarni qo'yadi</p>
+            </div>
+          </div>
+
+          <!-- 4 Big Fast Role Cursors -->
+          <div class="mp-cursor rc-1">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#c084fc" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span class="mp-tag" style="background:#c084fc;">Super Admin</span>
+          </div>
+
+          <div class="mp-cursor rc-2">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span class="mp-tag" style="background:#fbbf24;">Manager</span>
+          </div>
+
+          <div class="mp-cursor rc-3">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#60a5fa" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span class="mp-tag" style="background:#60a5fa;">Admin</span>
+          </div>
+
+          <div class="mp-cursor rc-4">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#34d399" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span class="mp-tag" style="background:#34d399;">Teacher</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: COMPACT 2x2 SOURCE CARDS + CURSOR DRAG -> REAL LESSON CARD ==================== -->
+    <section class="slide" data-label="03 · Tayyorgarlik">
+      <div class="anatomy-wrap">
+        <h2>Jadval uchun 4 ta narsa kerak</h2>
+        <p class="sub">Har bir bo'limdan bittadan tanlanib, dars kartochkasi yasaladi</p>
+
+        <div class="s3-stage">
+          <!-- Compact 2x2 Source Cards with Small Badges -->
+          <div class="s3-grid">
+            <div class="s3-card c1 tip" data-tip="Learning → Subjects bo'limida fan nomi va haftalik dars soni kiritiladi.">
+              <div class="s3-card-head">
+                <span class="s3-card-title">Fanlar <span class="tip-badge">?</span></span>
+                <span class="s3-card-sub">Nima o'qitiladi</span>
+              </div>
+              <div class="s3-items">
+                <span class="s3-item it-violet">Web Development</span>
+                <span class="s3-item it-violet">Algorithms</span>
+                <span class="s3-item it-violet">Japanese N5</span>
+              </div>
+            </div>
+
+            <div class="s3-card c2 tip" data-tip="Academic → Groups bo'limida o'quv guruhlari kiritiladi.">
+              <div class="s3-card-head">
+                <span class="s3-card-title">Guruhlar <span class="tip-badge">?</span></span>
+                <span class="s3-card-sub">Kim o'qiydi</span>
+              </div>
+              <div class="s3-items">
+                <span class="s3-item it-blue">IT Group</span>
+                <span class="s3-item it-blue">JP-25A</span>
+                <span class="s3-item it-blue">24B</span>
+              </div>
+            </div>
+
+            <div class="s3-card c3 tip" data-tip="Users & Roles → Teachers bo'limida ustoz va uning ish vaqti kiritiladi.">
+              <div class="s3-card-head">
+                <span class="s3-card-title">O'qituvchilar <span class="tip-badge">?</span></span>
+                <span class="s3-card-sub">Kim dars beradi</span>
+              </div>
+              <div class="s3-items">
+                <span class="s3-item it-green">Kenji Takahashi</span>
+                <span class="s3-item it-green">Yuki Sato</span>
+                <span class="s3-item it-green">Haruto Ito</span>
+              </div>
+            </div>
+
+            <div class="s3-card c4 tip" data-tip="Learning → Classrooms bo'limida auditoriya va laboratoriyalar kiritiladi.">
+              <div class="s3-card-head">
+                <span class="s3-card-title">Xonalar <span class="tip-badge">?</span></span>
+                <span class="s3-card-sub">Qayerda o'tiladi</span>
+              </div>
+              <div class="s3-items">
+                <span class="s3-item it-amber">B201</span>
+                <span class="s3-item it-amber">Lab-1</span>
+                <span class="s3-item it-amber">A101</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Standalone Exact Website Lesson Card (Placeholder -> Dropped Value) -->
+          <div class="real-card">
+            <div class="rc-top">
+              <span class="rc-subject rc-swap">
+                <span class="rc-ph p1">Fan nomi</span>
+                <span class="rc-val v1">Web Development</span>
+              </span>
+              <span class="rc-icons">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 13v5M13 15.5h5"/>
+                </svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/>
+                  <circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/>
+                  <circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="rc-group-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <span class="rc-swap">
+                <span class="rc-ph p2">Guruh</span>
+                <span class="rc-val v2">IT Group</span>
+              </span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </div>
+
+            <div class="rc-meta">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+              <span class="rc-swap">
+                <span class="rc-ph p3">O'qituvchi</span>
+                <span class="rc-val v3">Kenji Takahashi</span>
+              </span>
+            </div>
+
+            <div class="rc-meta">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+              <span class="rc-swap">
+                <span class="rc-ph p4">Xona</span>
+                <span class="rc-val v4">B201</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- 4 Rectangular Flying Items -->
+          <div class="s3-fly f1">Web Development</div>
+          <div class="s3-fly f2">IT Group</div>
+          <div class="s3-fly f3">Kenji Takahashi</div>
+          <div class="s3-fly f4">B201</div>
+
+          <!-- Manager Cursor -->
+          <div class="mp-cursor s3-cursor">
+            <svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px;">
+              <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span class="mp-tag" style="background:#fbbf24; font-size:11px; padding:3px 9px;">Manager</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: TEACHER AVAILABILITY ==================== -->
+    <section class="slide" data-label="04 · Ish vaqti">
+      <div class="wrap">
+        <h2>O'qituvchi qachon dars bera oladi?</h2>
+        <p class="sub">Ustozning bo'sh kun va paralari belgilanadi — tizim faqat shu soatlarga dars qo'yadi</p>
+
+        <div class="s4-stage">
+          <div class="s4-cards">
+            <div class="s4-card st1 tip tip-right" data-tip="Du–Ju tugmasini bir marta bossangiz, dushanbadan jumagacha barcha 6 para avtomatik tanlanadi.">
+              <div class="s4-card-head">
+                <span class="s4-card-title">Kunlarni tanlang <span class="tip-badge">?</span></span>
+                <span class="tag tag-orange">Du–Ju</span>
+              </div>
+              <p class="s4-card-desc">Bir bosishda barcha 6 para tanlanadi</p>
+            </div>
+
+            <div class="s4-card st2 tip tip-right" data-tip="Ustoz ishlay olmaydigan aniq parani bir bosishda o'chirib qo'yasiz — jadvalda u vaqtga dars qo'yilmaydi.">
+              <div class="s4-card-head">
+                <span class="s4-card-title">Band vaqtni o'chiring <span class="tip-badge">?</span></span>
+                <span class="tag tag-green">1–6 para</span>
+              </div>
+              <p class="s4-card-desc">Ustoz ishlamaydigan soat o'chirib qo'yiladi</p>
+            </div>
+
+            <div class="s4-card st3 tip tip-right" data-tip="AI generatori ham, qo'lda jadval tuzish ham ustozning faqat yashil belgilangan vaqtlariga dars qo'yadi.">
+              <div class="s4-card-head">
+                <span class="s4-card-title">Jadval shu vaqtga qarab tuziladi <span class="tip-badge">?</span></span>
+                <span class="tag tag-blue">Avtomatik</span>
+              </div>
+              <p class="s4-card-desc">Darslar faqat tanlangan soatlarga qo'yiladi</p>
+            </div>
+          </div>
+
+          <div class="avail-card">
+            <div class="avail-top">
+              <span class="avail-teacher">Kenji Takahashi</span>
+              <div class="avail-presets">
+                <span class="preset-btn anim">Du–Ju</span>
+                <span class="preset-btn">Du–Sha</span>
+              </div>
+            </div>
+
+            <div class="avail-grid">
+              <div></div>
+              <div class="avail-head">Du</div><div class="avail-head">Se</div><div class="avail-head">Cho</div><div class="avail-head">Pa</div><div class="avail-head">Ju</div><div class="avail-head">Sha</div>
+
+              <div class="avail-time">1-para<small>09:00</small></div>
+              <div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell"></div>
+
+              <div class="avail-time">2-para<small>10:25</small></div>
+              <div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell"></div>
+
+              <div class="avail-time">3-para<small>11:50</small></div>
+              <div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell"></div>
+
+              <div class="avail-time">4-para<small>13:50</small></div>
+              <div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell"></div>
+
+              <div class="avail-time">5-para<small>15:15</small></div>
+              <div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-off">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell"></div>
+
+              <div class="avail-time">6-para<small>16:40</small></div>
+              <div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell s-all">✓</div><div class="avail-cell"></div>
+            </div>
+
+            <div class="avail-footer">
+              <span class="avail-legend">Yashil katak = dars bera oladi</span>
+              <span class="avail-saved">✓ Ish vaqti saqlandi</span>
+            </div>
+
+            <!-- Manager Cursor with chat bubble -->
+            <div class="mp-cursor s4-mgr">
+              <svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px;">
+                <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+              <div class="cursor-stack">
+                <span class="mp-tag" style="background:#fbbf24; font-size:11px; padding:3px 9px; margin:0;">Manager</span>
+                <span class="chat-bubble chat-mgr">Tushunarli, o'chiraman</span>
+              </div>
+            </div>
+
+            <!-- Teacher Cursor with chat bubble -->
+            <div class="mp-cursor s4-tch">
+              <svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px;">
+                <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#34d399" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+              <div class="cursor-stack">
+                <span class="mp-tag" style="background:#34d399; font-size:11px; padding:3px 9px; margin:0;">Teacher</span>
+                <span class="chat-bubble chat-tch">Bu vaqtda ishlamayman</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: BIG AI GENERATOR (TOP-RIGHT REQUIREMENTS + MANAGER -> AI CURSORS) ==================== -->
+    <section class="slide" data-label="05 · AI Generator">
+      <div class="wrap s5-stage">
+        <div class="s5-top">
+          <div>
+            <h2>AI orqali jadval</h2>
+            <p class="sub">Dars talablarini tanlang va "Generate" bosing — AI hammasini joylashtiradi</p>
+          </div>
+
+          <!-- Simplified Requirements Card (Top-Right, outside schedule table) -->
+          <div class="ai-req-card tip" data-tip="Schedule → Generate sahifasida qaysi guruhga qaysi fan, ustoz va xona kerakligi tanlanadi.">
+            <div class="ai-req-row">
+              <div class="ai-field">
+                <label>Group</label>
+                <div class="ai-select sel1">
+                  <span class="rc-swap"><span class="rc-ph req-ph1">Select</span><span class="req-v1">IT Group</span></span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+              </div>
+              <div class="ai-field">
+                <label>Subject</label>
+                <div class="ai-select sel2">
+                  <span class="rc-swap"><span class="rc-ph req-ph2">Select</span><span class="req-v2">Web Dev</span></span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+              </div>
+              <div class="ai-field">
+                <label>Teacher</label>
+                <div class="ai-select sel3">
+                  <span class="rc-swap"><span class="rc-ph req-ph3">Select</span><span class="req-v3">Kenji T.</span></span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+              </div>
+              <div class="ai-field">
+                <label>Room</label>
+                <div class="ai-select sel4">
+                  <span class="rc-swap"><span class="rc-ph req-ph4">No room</span><span class="req-v4">B201</span></span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-card">
+          <div class="ai-toolbar">
+            <div class="ai-meta">
+              <span class="ai-pill tip" data-tip="Qaysi oy uchun jadval tuzilishi tanlanadi.">2026-12 <span class="tip-badge">?</span></span>
+              <span class="ai-pill tip" data-tip="Tanlangan guruhlar, fanlar, ustozlar va xonalar avtomatik hisobga olinadi.">IT Group <span class="tip-badge">?</span></span>
+              <span class="ai-pill tip" data-tip="Google OR-Tools ustoz ish vaqti va xona bandligini tekshirib, 0 ta xato bilan joylashtiradi.">Du–Ju · 0 ta xato <span class="tip-badge">?</span></span>
+            </div>
+
+            <div class="ai-gen-btn">
+              <span class="lbl-go">✦ Generate with AI</span>
+              <span class="lbl-run">✦ AI tuzmoqda…</span>
+              <span class="lbl-done">✓ Tayyor</span>
+            </div>
+          </div>
+
+          <div class="ai-big-grid">
+            <div></div>
+            <div class="ai-day">Dushanba</div>
+            <div class="ai-day">Seshanba</div>
+            <div class="ai-day">Chorshanba</div>
+            <div class="ai-day">Payshanba</div>
+            <div class="ai-day">Juma</div>
+
+            <!-- 1-para -->
+            <div class="ai-para">1-para<small>09:00</small></div>
+            <div class="ai-slot"><div class="ai-lesson b-violet p-1"><strong>Web Development</strong><span>Kenji Takahashi · B201</span></div></div>
+            <div class="ai-slot"><div class="ai-lesson b-blue p-5"><strong>Algorithms</strong><span>Yuki Sato · Lab-1</span></div></div>
+            <div class="ai-slot"><div class="ai-lesson b-violet p-2"><strong>Web Development</strong><span>Kenji Takahashi · B201</span></div></div>
+            <div class="ai-slot"></div>
+            <div class="ai-slot"><div class="ai-lesson b-amber p-4"><strong>Japanese N5</strong><span>Haruto Ito · A101</span></div></div>
+
+            <!-- 2-para -->
+            <div class="ai-para">2-para<small>10:25</small></div>
+            <div class="ai-slot"><div class="ai-lesson b-green p-4"><strong>Database</strong><span>Kenji Takahashi · Lab-1</span></div></div>
+            <div class="ai-slot"><div class="ai-lesson b-amber p-1"><strong>Japanese N5</strong><span>Haruto Ito · A101</span></div></div>
+            <div class="ai-slot"></div>
+            <div class="ai-slot"><div class="ai-lesson b-blue p-3"><strong>Algorithms</strong><span>Yuki Sato · Lab-1</span></div></div>
+            <div class="ai-slot"><div class="ai-lesson b-violet p-6"><strong>Web Development</strong><span>Kenji Takahashi · B201</span></div></div>
+
+            <!-- 3-para -->
+            <div class="ai-para">3-para<small>11:50</small></div>
+            <div class="ai-slot"><div class="ai-lesson b-blue p-3"><strong>Algorithms</strong><span>Yuki Sato · Lab-1</span></div></div>
+            <div class="ai-slot"></div>
+            <div class="ai-slot"><div class="ai-lesson b-green p-2"><strong>Database</strong><span>Kenji Takahashi · Lab-1</span></div></div>
+            <div class="ai-slot"><div class="ai-lesson b-amber p-5"><strong>Japanese N5</strong><span>Haruto Ito · A101</span></div></div>
+            <div class="ai-slot"></div>
+          </div>
+        </div>
+
+        <!-- Manager Cursor (moves across top-right Requirements -> down to Generate button) -->
+        <div class="mp-cursor s5-mgr">
+          <svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px;">
+            <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="mp-tag" style="background:#fbbf24; font-size:11px; padding:3px 9px;">Manager</span>
+        </div>
+
+        <!-- 3 Fast AI Cursors -->
+        <div class="mp-cursor s5-ai1">
+          <svg viewBox="0 0 24 24" fill="none" style="width:26px;height:26px;">
+            <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#c084fc" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="mp-tag" style="background:#c084fc; font-size:11px; padding:3px 9px;">AI · Fanlar</span>
+        </div>
+
+        <div class="mp-cursor s5-ai2">
+          <svg viewBox="0 0 24 24" fill="none" style="width:26px;height:26px;">
+            <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#60a5fa" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="mp-tag" style="background:#60a5fa; font-size:11px; padding:3px 9px;">AI · Ustozlar</span>
+        </div>
+
+        <div class="mp-cursor s5-ai3">
+          <svg viewBox="0 0 24 24" fill="none" style="width:26px;height:26px;">
+            <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#34d399" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="mp-tag" style="background:#34d399; font-size:11px; padding:3px 9px;">AI · Xonalar</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: FULL-SCALE REAL SCHEDULE / MANAGE ==================== -->
+    <section class="slide" data-label="06 · Jadval Tahrirlash">
+      <div class="wrap">
+        <h2>Jadvalni qo'lda tahrirlash</h2>
+        <p class="sub">Chap paneldan fan, guruh, ustoz va xonani olib dars kartochkasini 0 dan yasash</p>
+
+        <div class="rm-card">
+          <!-- Left Sidebar divided into Subjects, Groups, Teachers, Classrooms -->
+          <aside class="rm-side">
+            <div class="rm-sec">
+              <span class="rm-sec-title">Subjects</span>
+              <div class="rm-sec-pills">
+                <span class="rm-side-pill p-sub"><span class="cdot cdot-violet"></span>Japanese N5</span>
+                <span class="rm-side-pill"><span class="cdot cdot-violet"></span>Web Dev</span>
+                <span class="rm-side-pill"><span class="cdot cdot-violet"></span>Algorithms</span>
+              </div>
+            </div>
+
+            <div class="rm-sec">
+              <span class="rm-sec-title">Groups</span>
+              <div class="rm-sec-pills">
+                <span class="rm-side-pill p-grp"><span class="cdot cdot-blue"></span>JP-25F</span>
+                <span class="rm-side-pill"><span class="cdot cdot-orange"></span>24A</span>
+                <span class="rm-side-pill"><span class="cdot cdot-green"></span>23A</span>
+              </div>
+            </div>
+
+            <div class="rm-sec">
+              <span class="rm-sec-title">Teachers</span>
+              <div class="rm-sec-pills">
+                <span class="rm-side-pill p-tch"><span class="cdot cdot-green"></span>Haruto Ito</span>
+                <span class="rm-side-pill"><span class="cdot cdot-green"></span>Kenji T.</span>
+                <span class="rm-side-pill"><span class="cdot cdot-green"></span>Yuki Sato</span>
+              </div>
+            </div>
+
+            <div class="rm-sec">
+              <span class="rm-sec-title">Classrooms</span>
+              <div class="rm-sec-pills">
+                <span class="rm-side-pill p-rm"><span class="cdot cdot-orange"></span>A101</span>
+                <span class="rm-side-pill"><span class="cdot cdot-orange"></span>B201</span>
+                <span class="rm-side-pill"><span class="cdot cdot-orange"></span>Lab-1</span>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Main Schedule Matrix (Para + 3 Group Columns, crisp real-app borders) -->
+          <div class="rm-table">
+            <!-- Department rows -->
+            <div class="rm-dept-row">
+              <div class="rm-dept-label">IT</div>
+              <div class="rm-dept-cell">
+                <div class="rm-pill-slot"><span class="bar-o">24A</span><span style="color:var(--muted);">×</span></div>
+              </div>
+              <div class="rm-dept-cell">
+                <div class="rm-pill-slot"><span class="bar-b">IT Group</span><span style="color:var(--muted);">×</span></div>
+              </div>
+              <div class="rm-dept-cell">
+                <div class="rm-pill-slot"><span class="bar-g">23A</span><span style="color:var(--muted);">×</span></div>
+              </div>
+            </div>
+
+            <div class="rm-dept-row">
+              <div class="rm-dept-label">Japanese</div>
+              <div class="rm-dept-cell">
+                <div class="rm-pill-slot"><span class="bar-o">JP-25E</span><span style="color:var(--muted);">×</span></div>
+              </div>
+              <div class="rm-dept-cell">
+                <div class="rm-pill-slot"><span class="bar-b">JP-25F</span><span style="color:var(--muted);">×</span></div>
+              </div>
+              <div class="rm-dept-cell">
+                <div class="rm-pill-slot"><span class="bar-g">N2A</span><span style="color:var(--muted);">×</span></div>
+              </div>
+            </div>
+
+            <!-- Cohort Header Row (Para | 24A | JP-25F | 23A) -->
+            <div class="rm-head-row">
+              <div class="rm-th">Para</div>
+              <div class="rm-th o">24A</div>
+              <div class="rm-th b">JP-25F</div>
+              <div class="rm-th g">23A</div>
+            </div>
+
+            <!-- 1-para: Middle column builds Japanese N5 lesson card from 0! -->
+            <div class="rm-para-row">
+              <div class="rm-td rm-num-td">1</div>
+              <div class="rm-td"><div class="rm-dropzone"></div></div>
+              <div class="rm-td">
+                <div class="rm-lcard build-card">
+                  <div class="rm-lc-top">
+                    <strong class="rc-swap">
+                      <span class="rc-ph s6-ph1">Fan nomi</span>
+                      <span class="s6-v1">Japanese N5</span>
+                    </strong>
+                    <span class="rm-lc-icons">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 13v5M13 15.5h5"/></svg>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>
+                    </span>
+                  </div>
+                  <div class="rm-lc-pill-wrap">
+                    <div class="rm-lc-pill dd-active">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                      <span class="rc-swap">
+                        <span class="rc-ph s6-ph2">Guruh</span>
+                        <span class="s6-g0">IT Group</span>
+                        <span class="s6-v2">JP-25F</span>
+                      </span>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                    </div>
+                    <!-- Column Group Dropdown -->
+                    <div class="rm-dd">
+                      <div class="rm-dd-opt"><span class="cdot cdot-blue"></span>IT Group</div>
+                      <div class="rm-dd-opt pick-jp"><span class="cdot cdot-blue"></span>JP-25F</div>
+                    </div>
+                  </div>
+                  <div class="rm-lc-meta">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span class="rc-swap">
+                      <span class="rc-ph s6-ph3">O'qituvchi</span>
+                      <span class="s6-v3">Haruto Ito</span>
+                    </span>
+                  </div>
+                  <div class="rm-lc-meta">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span class="rc-swap">
+                      <span class="rc-ph s6-ph4">Xona</span>
+                      <span class="s6-v4">A101</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="rm-td">
+                <div class="rm-lcard">
+                  <div class="rm-lc-top">
+                    <strong>Algorithms</strong>
+                    <span class="rm-lc-icons">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 13v5M13 15.5h5"/></svg>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>
+                    </span>
+                  </div>
+                  <div class="rm-lc-pill">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>23A</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                  </div>
+                  <div class="rm-lc-meta">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Yuki Sato</span>
+                  </div>
+                  <div class="rm-lc-meta">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>Lab-1</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2-para -->
+            <div class="rm-para-row">
+              <div class="rm-td rm-num-td">2</div>
+              <div class="rm-td">
+                <div class="rm-lcard">
+                  <div class="rm-lc-top">
+                    <strong>Web Development</strong>
+                    <span class="rm-lc-icons">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 13v5M13 15.5h5"/></svg>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>
+                    </span>
+                  </div>
+                  <div class="rm-lc-pill">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>24A</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                  </div>
+                  <div class="rm-lc-meta">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Kenji Takahashi</span>
+                  </div>
+                  <div class="rm-lc-meta">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>B201</span>
+                  </div>
+                </div>
+              </div>
+              <div class="rm-td"><div class="rm-dropzone"></div></div>
+              <div class="rm-td"><div class="rm-dropzone"></div></div>
+            </div>
+
+            <!-- 3-para -->
+            <div class="rm-para-row">
+              <div class="rm-td rm-num-td">3</div>
+              <div class="rm-td"><div class="rm-dropzone"></div></div>
+              <div class="rm-td"><div class="rm-dropzone"></div></div>
+              <div class="rm-td"><div class="rm-dropzone"></div></div>
+            </div>
+
+            <div class="rm-toast">✓ Saqlandi: Japanese N5 · 1-para</div>
+          </div>
+
+          <!-- 3 Flying Chips from Sidebar (Subject, Teacher, Room) -> Japanese N5 Lesson Card -->
+          <div class="s6-fly f1">Japanese N5</div>
+          <div class="s6-fly f3">Haruto Ito</div>
+          <div class="s6-fly f4">A101</div>
+
+          <!-- Manager Cursor -->
+          <div class="mp-cursor s6-mgr">
+            <svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px;">
+              <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span class="mp-tag" style="background:#fbbf24; font-size:11px; padding:3px 9px;">Manager</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: LIVE CONFLICT GUARD ==================== -->
+    <section class="slide" data-label="07 · Avto-himoya">
+      <div class="wrap">
+        <h2>Tizim xatoga yo'l qo'ymaydi</h2>
+        <p class="sub">Ustoz, guruh yoki xona band bo'lsa — jadval darhol bloklaydi va ogohlantiradi</p>
+
+        <div class="s7-stage">
+          <div class="s7-cards">
+            <div class="s7-card g1 tip tip-right" data-tip="Bir o'qituvchi bir sana va bir parada 2 ta guruhga dars bera olmaydi — tizim darhol bloklaydi.">
+              <div class="s4-card-head">
+                <span class="s4-card-title">O'qituvchi band bo'lsa <span class="tip-badge">?</span></span>
+                <span class="tag tag-red">Bloklanadi</span>
+              </div>
+              <p class="s4-card-desc">Bir ustoz bir vaqtda 2 ta darsga qo'yilmaydi</p>
+            </div>
+
+            <div class="s7-card tip tip-right" data-tip="Bir guruhda bir sana va bir parada 2 ta fan bo'lishiga ruxsat berilmaydi.">
+              <div class="s4-card-head">
+                <span class="s4-card-title">Guruh band bo'lsa <span class="tip-badge">?</span></span>
+                <span class="tag tag-red">Bloklanadi</span>
+              </div>
+              <p class="s4-card-desc">Bir guruhda bir parada 2 ta fan bo'lmaydi</p>
+            </div>
+
+            <div class="s7-card g3 tip tip-right" data-tip="Bir auditoriya yoki laboratoriyada bir vaqtda 2 ta dars qo'yilmaydi.">
+              <div class="s4-card-head">
+                <span class="s4-card-title">Xona band bo'lsa <span class="tip-badge">?</span></span>
+                <span class="tag tag-red">Bloklanadi</span>
+              </div>
+              <p class="s4-card-desc">Bitta xonaga bir vaqtda 2 ta dars tushmaydi</p>
+            </div>
+          </div>
+
+          <div class="guard-card">
+            <div class="guard-grid">
+              <div></div>
+              <div class="guard-head o">24A</div>
+              <div class="guard-head b">IT Group</div>
+
+              <!-- 1-para -->
+              <div class="guard-para">1-para<small>09:00</small></div>
+              <div class="rm-lcard">
+                <div class="rm-lc-top">
+                  <strong>Web Development</strong>
+                  <span class="rm-lc-icons">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 13v5M13 15.5h5"/></svg>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>
+                  </span>
+                </div>
+                <div class="rm-lc-pill">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  <span>24A</span>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+                <div class="rm-lc-meta">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <span>Kenji Takahashi</span>
+                </div>
+                <div class="rm-lc-meta">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span>B201</span>
+                </div>
+              </div>
+              <div class="guard-slot conflict-slot"></div>
+
+              <!-- 2-para -->
+              <div class="guard-para">2-para<small>10:25</small></div>
+              <div class="guard-slot"></div>
+              <div class="guard-slot safe-slot">
+                <div class="rm-lcard">
+                  <div class="rm-lc-top">
+                    <strong>Algorithms</strong>
+                    <span class="rm-lc-icons">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 13v5M13 15.5h5"/></svg>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>
+                    </span>
+                  </div>
+                  <div class="rm-lc-pill">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>IT Group</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                  </div>
+                  <div class="rm-lc-meta">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Kenji Takahashi</span>
+                  </div>
+                  <div class="rm-lc-meta">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>B201</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="guard-footer">
+              <span class="guard-banner err">✕ Bloklandi: Kenji Takahashi va B201 1-parada band</span>
+              <span class="guard-banner ok">✓ 2-paraga xatosiz joylashtirildi</span>
+            </div>
+
+            <!-- Dragged Lesson Card (exact Slide 3 design) -->
+            <div class="s7-float">
+              <div class="rm-lc-top">
+                <strong>Algorithms</strong>
+                <span class="rm-lc-icons">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15.5 13v5M13 15.5h5"/></svg>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>
+                </span>
+              </div>
+              <div class="rm-lc-pill">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>IT Group</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+              <div class="rm-lc-meta">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Kenji Takahashi</span>
+              </div>
+              <div class="rm-lc-meta">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>B201</span>
+              </div>
+            </div>
+
+            <!-- Manager Cursor -->
+            <div class="mp-cursor s7-mgr">
+              <svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px;">
+                <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+              <span class="mp-tag" style="background:#fbbf24; font-size:11px; padding:3px 9px;">Manager</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: 5-STEP CHECKLIST FINALE ==================== -->
+    <section class="slide" data-label="08 · Xulosa">
+      <div class="wrap">
+        <h2>5 qadamda tayyor jadval</h2>
+        <p class="sub">Barcha bo'limlar bitta sodda zanjir kabi ishlaydi</p>
+
+        <div class="s8-stage">
+          <div class="s8-grid">
+            <div class="s8-card c1 tip" data-tip="Learning → Subjects & Classrooms va Academic → Groups bo'limida asosiy ma'lumotlar kiritiladi.">
+              <div class="s8-top">
+                <span class="tag tag-violet">Baza</span>
+                <span class="s8-check">✓</span>
+              </div>
+              <div>
+                <div class="s8-title">Ma'lumotlar <span class="tip-badge">?</span></div>
+                <p class="s8-desc" style="margin-top:8px;">Fan, guruh, ustoz va xonalar kiritiladi</p>
+              </div>
+            </div>
+
+            <div class="s8-card c2 tip" data-tip="Users & Roles → Add teacher orqali ustoz qo'shiladi va 1–6 para ish vaqti belgilanadi.">
+              <div class="s8-top">
+                <span class="tag tag-green">1–6 para</span>
+                <span class="s8-check">✓</span>
+              </div>
+              <div>
+                <div class="s8-title">Ish vaqti <span class="tip-badge">?</span></div>
+                <p class="s8-desc" style="margin-top:8px;">Ustozlarning bo'sh kun va paralari belgilanadi</p>
+              </div>
+            </div>
+
+            <div class="s8-card c3 tip" data-tip="Schedule → Generate sahifasida talablar tanlanadi va AI butun oy jadvalini avtomatik tuzadi.">
+              <div class="s8-top">
+                <span class="tag tag-blue">1 bosish</span>
+                <span class="s8-check">✓</span>
+              </div>
+              <div>
+                <div class="s8-title">AI Generator <span class="tip-badge">?</span></div>
+                <p class="s8-desc" style="margin-top:8px;">AI barcha darslarni to'qnashuvsiz joylashtiradi</p>
+              </div>
+            </div>
+
+            <div class="s8-card c4 tip" data-tip="Schedule → Manage sahifasida istalgan darsni Drag & Drop bilan qo'shish yoki o'zgartirish mumkin.">
+              <div class="s8-top">
+                <span class="tag tag-orange">Drag &amp; Drop</span>
+                <span class="s8-check">✓</span>
+              </div>
+              <div>
+                <div class="s8-title">Tahrirlash <span class="tip-badge">?</span></div>
+                <p class="s8-desc" style="margin-top:8px;">Kerakli darslar qo'lda oson moslanadi</p>
+              </div>
+            </div>
+
+            <div class="s8-card c5 tip" data-tip="Schedule → View orqali ustozlar o'z darslarini, davomat va baholarni ko'rib boshqaradi.">
+              <div class="s8-top">
+                <span class="tag tag-green">0 ta xato</span>
+                <span class="s8-check">✓</span>
+              </div>
+              <div>
+                <div class="s8-title">Tayyor jadval <span class="tip-badge">?</span></div>
+                <p class="s8-desc" style="margin-top:8px;">Ustoz va guruhlar jadvalni darhol ko'radi</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="s8-ready">✓ Barcha qadamlar tayyor — jadval ishlashga shay</div>
+
+          <!-- Manager Cursor sweeping through all 5 steps -->
+          <div class="mp-cursor s8-mgr">
+            <svg viewBox="0 0 24 24" fill="none" style="width:28px;height:28px;">
+              <path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span class="mp-tag" style="background:#fbbf24; font-size:11px; padding:3px 9px;">Manager</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="controls">
+    <button class="icon-btn" id="langBtn" onclick="toggleLang()" aria-label="Tilni almashtirish (UZ / 日本語)" title="O'zbek / 日本語 (L)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m5 8 6 6"/>
+        <path d="m4 14 6-6 2-3"/>
+        <path d="M2 5h12"/>
+        <path d="M7 2h1"/>
+        <path d="m22 22-5-10-5 10"/>
+        <path d="M14 18h6"/>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="prev()" aria-label="Oldingi slayd" title="Oldingi (←)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="next()" aria-label="Keyingi slayd" title="Keyingi (→)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18l6-6-6-6"/>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="toggleFs()" aria-label="To'liq ekran" title="To'liq ekran (F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const progress = document.getElementById("progress");
+    let idx = 0;
+
+    function render() {
+      slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+      progress.style.width = `${((idx + 1) / slides.length) * 100}%`;
+    }
+
+    function next() { if (idx < slides.length - 1) { idx++; render(); } }
+    function prev() { if (idx > 0) { idx--; render(); } }
+    function toggleFs() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+
+    /* ==================== UZBEK <-> JAPANESE i18n ==================== */
+    const JA_TEXT = {
+      "Dars jadvalini": "時間割を",
+      "oson va xatosiz": "簡単・ミスなく",
+      "tuzish": "作成",
+      "Amaliy qo'llanma · Hover orqali batafsil izohlar": "操作ガイド · カーソルを合わせると詳細表示",
+
+      "Tizimda kim qanday ishlaydi?": "システム内の4つの役割",
+      "4 ta oddiy rol — har birining o'z vazifasi bor": "それぞれの担当範囲が明確に分かれています",
+      "Bosh boshqaruvchi": "総管理者",
+      "Barcha xodim va ustozlarni tizimga qo'shadi": "全スタッフと教員アカウントを登録・管理",
+      "Bosh yordamchi": "教務マネージャー",
+      "Butun o'quv tizimi, jadval, o'quvchi va ustozlarni boshqaradi": "時間割作成・学生・教員など教務全般を管理",
+      "Texnik admin": "技術管理者",
+      "Dasturchilar uchun texnik sozlamalar va oddiy ishlar": "開発者向けの技術設定や基本管理を担当",
+      "O'qituvchi": "教員",
+      "Jadval va darslarini ko'radi, davomat hamda baholarni qo'yadi": "時間割・授業の確認、出席と成績を管理",
+
+      "Jadval uchun 4 ta narsa kerak": "時間割に必要な4つの要素",
+      "Har bir bo'limdan bittadan tanlanib, dars kartochkasi yasaladi": "各項目から1つずつ選び、授業カードを作成します",
+      "Fanlar": "科目",
+      "Nima o'qitiladi": "何を教えるか",
+      "Guruhlar": "グループ",
+      "Kim o'qiydi": "誰が学ぶか",
+      "O'qituvchilar": "教員",
+      "Kim dars beradi": "誰が教えるか",
+      "Xonalar": "教室",
+      "Qayerda o'tiladi": "どこで行うか",
+      "Fan nomi": "科目名",
+      "Guruh": "グループ",
+      "Xona": "教室",
+
+      "O'qituvchi qachon dars bera oladi?": "教員の勤務可能時間",
+      "Ustozning bo'sh kun va paralari belgilanadi — tizim faqat shu soatlarga dars qo'yadi": "空いている曜日と時限を設定すると、その時間のみ授業が配置されます",
+      "Kunlarni tanlang": "曜日を一括選択",
+      "Du–Ju": "月〜金",
+      "Du–Sha": "月〜土",
+      "Bir bosishda barcha 6 para tanlanadi": "ワンクリックで全6時限を選択",
+      "Band vaqtni o'chiring": "不可な時限をオフ",
+      "1–6 para": "1〜6限",
+      "Ustoz ishlamaydigan soat o'chirib qo'yiladi": "都合の悪い時間帯だけ簡単に解除",
+      "Jadval shu vaqtga qarab tuziladi": "設定時間に合わせて作成",
+      "Avtomatik": "自動反映",
+      "Darslar faqat tanlangan soatlarga qo'yiladi": "緑色で選択した時限にのみ配置されます",
+      "Du": "月", "Se": "火", "Cho": "水", "Pa": "木", "Ju": "金", "Sha": "土",
+      "1-para": "1限", "2-para": "2限", "3-para": "3限", "4-para": "4限", "5-para": "5限", "6-para": "6限",
+      "Yashil katak = dars bera oladi": "緑色 = 授業可能",
+      "✓ Ish vaqti saqlandi": "✓ 勤務時間を保存しました",
+      "Bu vaqtda ishlamayman": "この時間は授業できません",
+      "Tushunarli, o'chiraman": "承知しました、オフにします",
+
+      "AI orqali jadval": "AIによる自動時間割作成",
+      "Dars talablarini tanlang va \"Generate\" bosing — AI hammasini joylashtiradi": "条件を選んで「Generate」を押すだけでAIが自動配置します",
+      "Du–Ju · 0 ta xato": "月〜金 · 重複0件",
+      "✦ AI tuzmoqda…": "✦ AI作成中…",
+      "✓ Tayyor": "✓ 完了",
+      "Dushanba": "月曜日", "Seshanba": "火曜日", "Chorshanba": "水曜日", "Payshanba": "木曜日", "Juma": "金曜日",
+      "AI · Fanlar": "AI · 科目",
+      "AI · Ustozlar": "AI · 教員",
+      "AI · Xonalar": "AI · 教室",
+
+      "Jadvalni qo'lda tahrirlash": "手動での時間割編集",
+      "Chap paneldan fan, guruh, ustoz va xonani olib dars kartochkasini 0 dan yasash": "左パネルから科目・教員・教室をドラッグして授業カードを作成",
+      "Para": "時限",
+      "✓ Saqlandi: Japanese N5 · 1-para": "✓ 保存完了：Japanese N5 · 1限",
+
+      "Tizim xatoga yo'l qo'ymaydi": "重複エラーを自動ブロック",
+      "Ustoz, guruh yoki xona band bo'lsa — jadval darhol bloklaydi va ogohlantiradi": "教員・グループ・教室が重複すると自動で警告し配置を防ぎます",
+      "O'qituvchi band bo'lsa": "教員が重複する場合",
+      "Bir ustoz bir vaqtda 2 ta darsga qo'yilmaydi": "同じ教員に同時刻の2授業は配置できません",
+      "Guruh band bo'lsa": "グループが重複する場合",
+      "Bir guruhda bir parada 2 ta fan bo'lmaydi": "同じグループに同時刻の2科目は入りません",
+      "Xona band bo'lsa": "教室が重複する場合",
+      "Bitta xonaga bir vaqtda 2 ta dars tushmaydi": "同じ教室に同時刻の2授業は入りません",
+      "Bloklanadi": "ブロック",
+      "✕ Bloklandi: Kenji Takahashi va B201 1-parada band": "✕ ブロック：Kenji Takahashi と B201 は1限に使用中",
+      "✓ 2-paraga xatosiz joylashtirildi": "✓ 2限に問題なく配置されました",
+
+      "5 qadamda tayyor jadval": "5ステップで時間割が完成",
+      "Barcha bo'limlar bitta sodda zanjir kabi ishlaydi": "すべての工程がシンプルな流れでつながっています",
+      "Baza": "基本",
+      "Ma'lumotlar": "基礎データ",
+      "Fan, guruh, ustoz va xonalar kiritiladi": "科目・グループ・教員・教室を登録",
+      "Ish vaqti": "勤務時間",
+      "Ustozlarning bo'sh kun va paralari belgilanadi": "教員の授業可能な曜日・時限を設定",
+      "1 bosish": "1クリック",
+      "AI Generator": "AI自動作成",
+      "AI barcha darslarni to'qnashuvsiz joylashtiradi": "AIが重複なしで全授業を自動配置",
+      "Tahrirlash": "手動編集",
+      "Kerakli darslar qo'lda oson moslanadi": "必要に応じてドラッグで微調整",
+      "0 ta xato": "重複0件",
+      "Tayyor jadval": "完成・共有",
+      "Ustoz va guruhlar jadvalni darhol ko'radi": "教員・学生がすぐに時間割を確認可能",
+      "✓ Barcha qadamlar tayyor — jadval ishlashga shay": "✓ 全ステップ完了 — 運用準備OK"
+    };
+
+    const JA_TIPS = {
+      "Tizimning bosh egasi (1 kishi). Manager, Admin va O'qituvchilarni qo'shadi va rollarini belgilaydi.": "システムの最高管理者（1名）。Manager・Admin・教員アカウントを追加し、権限を設定します。",
+      "Butun o'quv tizimini boshqaradi: dars jadvali tuzish, o'quvchilar va guruhlarni kiritish, o'qituvchilar, xonalar hamda fanlarni yuritish.": "教務全体を統括します。時間割作成、学生・グループ登録、教員・教室・科目の管理を行います。",
+      "Asosan dasturchilar va texnik mutaxassislar uchun: API kalitlar, integratsiyalar va oddiy kundalik boshqaruv ishlari.": "主に開発者・技術担当向け。APIキーや外部連携、日常の基本設定を担当します。",
+      "Email orqali vaqtinchalik parol olib kiradi. Dars jadvallarini, o'z ish vaqtlari va darslarini ko'radi, hamda talabalar davomati va baholarini (Attendance & Grades) boshqaradi.": "メールで仮パスワードを受け取りログイン。時間割・勤務時間・担当授業を確認し、出席と成績を管理します。",
+      "Learning → Subjects bo'limida fan nomi va haftalik dars soni kiritiladi.": "Learning → Subjects で科目名と週あたりの授業回数を登録します。",
+      "Academic → Groups bo'limida o'quv guruhlari kiritiladi.": "Academic → Groups で学生グループを登録します。",
+      "Users & Roles → Teachers bo'limida ustoz va uning ish vaqti kiritiladi.": "Users & Roles → Teachers で教員情報と勤務可能時間を登録します。",
+      "Learning → Classrooms bo'limida auditoriya va laboratoriyalar kiritiladi.": "Learning → Classrooms で講義室や実習室を登録します。",
+      "Du–Ju tugmasini bir marta bossangiz, dushanbadan jumagacha barcha 6 para avtomatik tanlanadi.": "「月〜金」ボタンを1回押すだけで、月曜から金曜までの全6時限が自動で選択されます。",
+      "Ustoz ishlay olmaydigan aniq parani bir bosishda o'chirib qo'yasiz — jadvalda u vaqtga dars qo'yilmaydi.": "都合の悪い時限を1クリックで解除すると、その時間には授業が割り当てられません。",
+      "AI generatori ham, qo'lda jadval tuzish ham ustozning faqat yashil belgilangan vaqtlariga dars qo'yadi.": "AI自動生成でも手動編集でも、緑色で選択された時間帯のみ授業が配置されます。",
+      "Schedule → Generate sahifasida qaysi guruhga qaysi fan, ustoz va xona kerakligi tanlanadi.": "Schedule → Generate 画面で、対象グループ・科目・教員・教室の条件を指定します。",
+      "Qaysi oy uchun jadval tuzilishi tanlanadi.": "時間割を作成する対象月を選択します。",
+      "Tanlangan guruhlar, fanlar, ustozlar va xonalar avtomatik hisobga olinadi.": "選択されたグループ・科目・教員・教室が自動で反映されます。",
+      "Google OR-Tools ustoz ish vaqti va xona bandligini tekshirib, 0 ta xato bilan joylashtiradi.": "Google OR-Tools が教員の勤務時間や教室の空きを確認し、重複ゼロで最適化します。",
+      "Bir o'qituvchi bir sana va bir parada 2 ta guruhga dars bera olmaydi — tizim darhol bloklaydi.": "1人の教員が同日・同時限に2つのグループを担当できないよう、システムが即時ブロックします。",
+      "Bir guruhda bir sana va bir parada 2 ta fan bo'lishiga ruxsat berilmaydi.": "同じグループに同日・同時限で2つの科目が重なることを防ぎます。",
+      "Bir auditoriya yoki laboratoriyada bir vaqtda 2 ta dars qo'yilmaydi.": "同じ教室・実習室に同時刻で2つの授業が入ることを防ぎます。",
+      "Learning → Subjects & Classrooms va Academic → Groups bo'limida asosiy ma'lumotlar kiritiladi.": "Learning → Subjects / Classrooms と Academic → Groups で基礎データを登録します。",
+      "Users & Roles → Add teacher orqali ustoz qo'shiladi va 1–6 para ish vaqti belgilanadi.": "Users & Roles → Add teacher から教員を追加し、1〜6限の勤務可能時間を設定します。",
+      "Schedule → Generate sahifasida talablar tanlanadi va AI butun oy jadvalini avtomatik tuzadi.": "Schedule → Generate で条件を指定し、AIが1ヶ月分の時間割を自動生成します。",
+      "Schedule → Manage sahifasida istalgan darsni Drag & Drop bilan qo'shish yoki o'zgartirish mumkin.": "Schedule → Manage でドラッグ＆ドロップにより授業の追加・変更ができます。",
+      "Schedule → View orqali ustozlar o'z darslarini, davomat va baholarni ko'rib boshqaradi.": "Schedule → View から教員が時間割・出席・成績を確認および管理できます。"
+    };
+
+    const textRecords = [];
+    const walker = document.createTreeWalker(document.querySelector(".deck"), NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      const trimmed = n.nodeValue.trim();
+      if (trimmed && JA_TEXT[trimmed]) {
+        textRecords.push({ node: n, uz: n.nodeValue, ja: n.nodeValue.replace(trimmed, JA_TEXT[trimmed]) });
+      }
+    }
+    const tipRecords = Array.from(document.querySelectorAll("[data-tip]")).map((el) => ({
+      el,
+      uz: el.getAttribute("data-tip"),
+      ja: JA_TIPS[el.getAttribute("data-tip")] || el.getAttribute("data-tip")
+    }));
+
+    let lang = "uz";
+    function toggleLang() {
+      lang = lang === "uz" ? "ja" : "uz";
+      document.documentElement.lang = lang;
+      document.title = lang === "ja" ? "UniFlow Timetable — 操作プレゼンテーション" : "UniFlow Timetable — Amaliy Taqdimot";
+      textRecords.forEach((r) => { r.node.nodeValue = lang === "ja" ? r.ja : r.uz; });
+      tipRecords.forEach((r) => { r.el.setAttribute("data-tip", lang === "ja" ? r.ja : r.uz); });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (["ArrowRight", " ", "PageDown"].includes(e.key)) { e.preventDefault(); next(); }
+      if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); prev(); }
+      if (e.key.toLowerCase() === "f") toggleFs();
+      if (e.key.toLowerCase() === "l") toggleLang();
+    });
+
+    render();
+  </script>
+</body>
+</html>
