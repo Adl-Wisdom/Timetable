@@ -9,15 +9,14 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
 RUN npm ci
 
-COPY tsconfig.json prisma.config.ts ./
-COPY prisma ./prisma
+COPY tsconfig.json ./
 COPY src ./src
 
-RUN npx prisma generate \
-  && npm run build
+RUN npm run build
 
 # --- Stage 2: Production runtime (Node.js + Python/OR-Tools solver) ---
 FROM node:22-bookworm-slim AS runner
