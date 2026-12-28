@@ -18,6 +18,7 @@ const DEFAULT_PERMISSION_NAMES = [
 type PermissionName = (typeof DEFAULT_PERMISSION_NAMES)[number];
 
 const DEFAULT_ROLE_PERMISSIONS: Record<Role, PermissionName[]> = {
+  [Role.SUPER_ADMIN]: [...DEFAULT_PERMISSION_NAMES],
   [Role.ADMIN]: [...DEFAULT_PERMISSION_NAMES],
   [Role.TEACHER]: [
     "VIEW_STUDENTS",

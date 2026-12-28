@@ -98,6 +98,7 @@ export class AdminStatsService {
       [Role.STAFF]: 0,
       [Role.MANAGER]: 0,
       [Role.ADMIN]: 0,
+      [Role.SUPER_ADMIN]: 0,
     };
     const loggedInByRole: Record<Role, number> = {
       [Role.STUDENT]: 0,
@@ -105,6 +106,7 @@ export class AdminStatsService {
       [Role.STAFF]: 0,
       [Role.MANAGER]: 0,
       [Role.ADMIN]: 0,
+      [Role.SUPER_ADMIN]: 0,
     };
     const neverLoggedInByRole: Record<Role, number> = {
       [Role.STUDENT]: 0,
@@ -112,6 +114,7 @@ export class AdminStatsService {
       [Role.STAFF]: 0,
       [Role.MANAGER]: 0,
       [Role.ADMIN]: 0,
+      [Role.SUPER_ADMIN]: 0,
     };
 
     for (const row of perRole) {
