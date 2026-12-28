@@ -4,8 +4,14 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 const DEFAULTS = {
-  adminEmail: process.env.SEED_ADMIN_EMAIL ?? "admin@uniflow.com",
-  adminPassword: process.env.SEED_ADMIN_PASSWORD ?? "admin123",
+  adminEmail:
+    process.env.SEED_ADMIN_EMAIL ??
+    process.env.ADMIN_EMAIL ??
+    "admin@uniflow.com",
+  adminPassword:
+    process.env.SEED_ADMIN_PASSWORD ??
+    process.env.ADMIN_PASSWORD ??
+    "admin123",
 };
 
 function timeToUtcDate(hhmm: string): Date {
@@ -866,9 +872,7 @@ async function main() {
   await seedStudents();
   await seedAiModels();
   console.log("✓ Seed complete");
-  console.log(
-    `✓ Admin login: ${DEFAULTS.adminEmail} / ${DEFAULTS.adminPassword}`,
-  );
+  console.log(`✓ Admin account ensured: ${DEFAULTS.adminEmail}`);
 }
 
 main()

@@ -126,8 +126,10 @@ See [`.env.example`](.env.example) for the complete annotated template.
 | `DATABASE_URL` | `backend` | Yes | Prisma MySQL URL (`mysql://user:pass@mysql:3306/db?connection_limit=20&pool_timeout=20`) |
 | `JWT_SECRET` | `backend` | Yes | Random secret (min 32 chars enforced in production) |
 | `CORS_ALLOWED_ORIGINS` | `backend` | Yes | Comma-separated allowed browser origins (`https://timetable.yourdomain.com`) |
-| `NEXT_PUBLIC_API_URL` | `admin` (build + run) | Yes | Public HTTPS backend URL (`https://api.timetable.yourdomain.com`) |
-| `INTERNAL_API_URL` | `admin` (run) | No | Internal Docker backend URL for SSR (default `http://backend:3011` in Compose) |
+| `NEXT_PUBLIC_API_URL` | `admin` (build + run) | Yes | Single source of truth for backend API URL (`https://api.timetable.yourdomain.com`) |
+| `SEED_ADMIN_EMAIL` | `backend` | No | Admin email automatically ensured on startup |
+| `SEED_ADMIN_PASSWORD` | `backend` | No | Admin password automatically ensured on startup |
+| `SEED_DEMO_DATA` | `backend` | No | Set `true` to seed synthetic demo data on startup (default `false`) |
 | `TRUST_PROXY` | `backend` | No | Proxy hop count behind Dokploy Traefik (default `1` in production) |
 | `RUN_MIGRATIONS_ON_START` | `backend` | No | Auto-run `prisma migrate deploy` on boot (default `true`) |
 | `ALLOW_ADMIN_PURGE` | `backend` | No | Enables `/api/admin/purge` (default `false` in production) |

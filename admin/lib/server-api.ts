@@ -1,12 +1,12 @@
 import { cookies } from "next/headers";
-import { getServerApiBaseUrl } from "./env";
+import { getApiBaseUrl } from "./env";
 
 export type ServerApiResult<T> =
   | { ok: true; data: T }
   | { ok: false; status: number; message: string };
 
 function getBaseUrl(): string {
-  return getServerApiBaseUrl();
+  return getApiBaseUrl();
 }
 
 export async function serverApiGet<T>(
