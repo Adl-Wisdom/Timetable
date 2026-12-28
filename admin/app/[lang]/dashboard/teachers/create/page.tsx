@@ -1,11 +1,10 @@
-import { getDictionary, type Locale } from "@/lib/i18n";
-import { CreateTeacherView } from "@/components/teachers/CreateTeacherView";
+import { redirect } from "next/navigation";
+import type { Locale } from "@/lib/i18n";
 
-export default async function CreateTeacherPage({
+export default function CreateTeacherRedirectPage({
   params: { lang },
 }: {
   params: { lang: Locale };
 }) {
-  const dict = await getDictionary(lang);
-  return <CreateTeacherView lang={lang} dict={dict} />;
+  redirect(`/${lang}/dashboard/users/create?role=TEACHER`);
 }

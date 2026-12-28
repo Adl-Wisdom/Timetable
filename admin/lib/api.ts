@@ -646,6 +646,8 @@ export const adminUsersApi = {
     password: string;
     role: "ADMIN" | "MANAGER" | "TEACHER";
     fullName?: string;
+    staffNo?: string;
+    phone?: string;
   }) => axios.post("/api/admin/users", data),
   update: (
     id: string,

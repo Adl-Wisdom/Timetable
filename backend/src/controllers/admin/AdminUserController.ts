@@ -5,13 +5,7 @@ import { prisma } from "../../config/prisma";
 import { created, fail, ok } from "../../utils/responses";
 
 const ASSIGNABLE_ROLES: Role[] = [Role.ADMIN, Role.MANAGER, Role.TEACHER];
-const PANEL_LIST_ROLES: Role[] = [
-  Role.SUPER_ADMIN,
-  Role.ADMIN,
-  Role.MANAGER,
-  Role.TEACHER,
-  Role.STAFF,
-];
+const ADMIN_TAB_ROLES: Role[] = [Role.SUPER_ADMIN, Role.ADMIN, Role.MANAGER];
 
 function normalizeEmail(raw: unknown): string {
   return typeof raw === "string" ? raw.trim().toLowerCase() : "";
@@ -24,21 +18,17 @@ function isAssignableRole(value: unknown): value is Role {
   );
 }
 
-function formatUser(u: {
+function formatAdminUser(u: {
   id: string;
   email: string;
   role: Role;
   lastLoginAt: Date | null;
   createdAt: Date;
-  teacher?: { id: string; fullName: string; staffNo: string | null } | null;
 }) {
   return {
     id: u.id,
     email: u.email,
     role: u.role,
-    fullName: u.teacher?.fullName ?? null,
-    staffNo: u.teacher?.staffNo ?? null,
-    teacherId: u.teacher?.id ?? null,
     lastLoginAt: u.lastLoginAt,
     createdAt: u.createdAt,
   };
@@ -47,37 +37,88 @@ function formatUser(u: {
 export class AdminUserController {
   list = async (_req: Request, res: Response) => {
     try {
-      const rows = await prisma.user.findMany({
-        where: { role: { in: PANEL_LIST_ROLES } },
-        orderBy: [{ createdAt: "desc" }],
-        take: 500,
-        select: {
-          id: true,
-          email: true,
-          role: true,
-          lastLoginAt: true,
-          createdAt: true,
-          teacher: { select: { id: true, fullName: true, staffNo: true } },
-        },
-      });
+      const [adminRows, teacherRows] = await Promise.all([
+        prisma.user.findMany({
+          where: { role: { in: ADMIN_TAB_ROLES } },
+          orderBy: [{ createdAt: "desc" }],
+          take: 500,
+          select: {
+            id: true,
+            email: true,
+            role: true,
+            lastLoginAt: true,
+            createdAt: true,
+          },
+        }),
+        prisma.teacher.findMany({
+          orderBy: [{ createdAt: "desc" }],
+          take: 1000,
+          select: {
+            id: true,
+            fullName: true,
+            staffNo: true,
+            email: true,
+            phone: true,
+            createdAt: true,
+            department: { select: { id: true, name: true } },
+            departments: {
+              select: { department: { select: { id: true, name: true } } },
+            },
+            subjects: { select: { id: true, name: true } },
+            user: {
+              select: {
+                id: true,
+                email: true,
+                role: true,
+                lastLoginAt: true,
+                credentialsSentAt: true,
+                createdAt: true,
+              },
+            },
+          },
+        }),
+      ]);
 
       const roleRank: Record<string, number> = {
         SUPER_ADMIN: 0,
         ADMIN: 1,
         MANAGER: 2,
-        TEACHER: 3,
-        STAFF: 4,
       };
 
-      const sorted = rows
+      const admins = adminRows
         .slice()
         .sort(
           (a, b) =>
             (roleRank[a.role] ?? 99) - (roleRank[b.role] ?? 99) ||
             b.createdAt.getTime() - a.createdAt.getTime(),
-        );
+        )
+        .map(formatAdminUser);
 
-      return ok(res, "Users fetched", sorted.map(formatUser));
+      const teachers = teacherRows.map((t) => {
+        const deptList = t.departments.map((d) => d.department);
+        const departments = deptList.length
+          ? deptList
+          : t.department
+            ? [t.department]
+            : [];
+        return {
+          id: t.id,
+          fullName: t.fullName,
+          staffNo: t.staffNo,
+          email: t.user?.email ?? t.email ?? null,
+          phone: t.phone,
+          departments,
+          subjects: t.subjects,
+          createdAt: t.createdAt,
+          userId: t.user?.id ?? null,
+          role: t.user?.role ?? Role.TEACHER,
+          hasLogin: Boolean(t.user?.id),
+          lastLoginAt: t.user?.lastLoginAt ?? null,
+          credentialsSentAt: t.user?.credentialsSentAt ?? null,
+        };
+      });
+
+      return ok(res, "Users fetched", { admins, teachers });
     } catch (err) {
       console.error("[AdminUserController.list]", err);
       return fail(res, 500, "Failed to fetch users");
@@ -97,6 +138,14 @@ export class AdminUserController {
         typeof req.body?.fullName === "string"
           ? req.body.fullName.trim()
           : "";
+      const staffNo =
+        typeof req.body?.staffNo === "string" && req.body.staffNo.trim()
+          ? req.body.staffNo.trim()
+          : null;
+      const phone =
+        typeof req.body?.phone === "string" && req.body.phone.trim()
+          ? req.body.phone.trim()
+          : null;
 
       if (!email || !email.includes("@")) {
         return fail(res, 400, "A valid email address is required");
@@ -111,50 +160,88 @@ export class AdminUserController {
           "Role must be one of: ADMIN, MANAGER, TEACHER",
         );
       }
+      if (roleRaw === Role.TEACHER && !fullName) {
+        return fail(res, 400, "Full name is required when creating a teacher");
+      }
 
       const existing = await prisma.user.findUnique({ where: { email } });
       if (existing) {
         return fail(res, 409, "A user with this email already exists");
       }
 
-      const passwordHash = bcrypt.hashSync(password, 10);
-
-      let teacherId: string | undefined;
-      if (roleRaw === Role.TEACHER && fullName) {
-        // Check if an unlinked teacher with this email already exists
-        const existingTeacher = await prisma.teacher.findFirst({
-          where: { email, user: null },
+      if (roleRaw === Role.TEACHER && staffNo) {
+        const dupStaff = await prisma.teacher.findUnique({
+          where: { staffNo },
           select: { id: true },
         });
-        if (existingTeacher) {
-          teacherId = existingTeacher.id;
-        } else {
-          const teacher = await prisma.teacher.create({
-            data: { fullName, email },
-            select: { id: true },
-          });
-          teacherId = teacher.id;
+        if (dupStaff) {
+          return fail(res, 409, "A teacher with this staff number already exists");
         }
       }
 
-      const user = await prisma.user.create({
-        data: {
-          email,
-          passwordHash,
-          role: roleRaw as Role,
-          ...(teacherId ? { teacherId } : {}),
-        },
-        select: {
-          id: true,
-          email: true,
-          role: true,
-          lastLoginAt: true,
-          createdAt: true,
-          teacher: { select: { id: true, fullName: true, staffNo: true } },
-        },
+      const passwordHash = bcrypt.hashSync(password, 10);
+
+      const user = await prisma.$transaction(async (tx) => {
+        let teacherId: string | undefined;
+
+        if (roleRaw === Role.TEACHER) {
+          const existingTeacher = await tx.teacher.findFirst({
+            where: { email, user: null },
+            select: { id: true },
+          });
+          if (existingTeacher) {
+            await tx.teacher.update({
+              where: { id: existingTeacher.id },
+              data: {
+                fullName,
+                ...(staffNo ? { staffNo } : {}),
+                ...(phone ? { phone } : {}),
+              },
+            });
+            teacherId = existingTeacher.id;
+          } else {
+            const teacher = await tx.teacher.create({
+              data: {
+                fullName,
+                email,
+                staffNo,
+                phone,
+              },
+              select: { id: true },
+            });
+            teacherId = teacher.id;
+          }
+        }
+
+        return tx.user.create({
+          data: {
+            email,
+            passwordHash,
+            role: roleRaw as Role,
+            ...(teacherId ? { teacherId } : {}),
+          },
+          select: {
+            id: true,
+            email: true,
+            role: true,
+            teacherId: true,
+            lastLoginAt: true,
+            createdAt: true,
+            teacher: { select: { id: true, fullName: true, staffNo: true } },
+          },
+        });
       });
 
-      return created(res, "User created", formatUser(user));
+      return created(res, "User created", {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        teacherId: user.teacherId,
+        fullName: user.teacher?.fullName ?? null,
+        staffNo: user.teacher?.staffNo ?? null,
+        lastLoginAt: user.lastLoginAt,
+        createdAt: user.createdAt,
+      });
     } catch (err) {
       console.error("[AdminUserController.create]", err);
       return fail(res, 500, "Failed to create user");
@@ -217,11 +304,10 @@ export class AdminUserController {
           role: true,
           lastLoginAt: true,
           createdAt: true,
-          teacher: { select: { id: true, fullName: true, staffNo: true } },
         },
       });
 
-      return ok(res, "User updated", formatUser(updated));
+      return ok(res, "User updated", formatAdminUser(updated));
     } catch (err) {
       console.error("[AdminUserController.update]", err);
       return fail(res, 500, "Failed to update user");

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { subjectsApi, teachersApi } from "@/lib/api";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -10,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { TeacherTable } from "@/components/teachers/TeacherTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ImportDialog } from "@/components/shared/ImportDialog";
-import { Plus, GraduationCap, Search, Upload } from "lucide-react";
+import { GraduationCap, Search, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 export default function TeachersPage({
@@ -117,12 +116,6 @@ export default function TeachersPage({
               <Upload className="mr-2 h-4 w-4" />
               {dict.common.import}
             </Button>
-            <Link href={`/${lang}/dashboard/teachers/create`}>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                {dict.common.create}
-              </Button>
-            </Link>
           </div>
         }
       />
@@ -149,15 +142,7 @@ export default function TeachersPage({
         <EmptyState
           icon={GraduationCap}
           title="No teachers found"
-          description="Get started by creating a new teacher"
-          action={
-            <Link href={`/${lang}/dashboard/teachers/create`}>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                {dict.common.create}
-              </Button>
-            </Link>
-          }
+          description="Teachers are created from Users & Roles by Super Admin"
         />
       )}
 
