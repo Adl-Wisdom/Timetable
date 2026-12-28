@@ -145,7 +145,7 @@ export function GroupsTreeView({ lang, dict }: { lang: string; dict: any }) {
   };
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       <PageHeader
         title={dict?.nav?.groups ?? "Groups Explorer"}
         description="Browse student groups organized by department and cohorts"

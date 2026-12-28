@@ -24,7 +24,7 @@ export function CreateTeacherView({
   });
 
   return (
-    <div className="relative container max-w-5xl space-y-8 py-8">
+    <div className="relative w-full space-y-6">
       <div aria-hidden className={teacherLightWash} />
       <div className="space-y-4">
         <Link

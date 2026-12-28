@@ -27,7 +27,7 @@ export default async function GradesViewPage({
 
   if (!groupId || !subjectId) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={title}
           description="View grades"
@@ -56,7 +56,7 @@ export default async function GradesViewPage({
 
   if (!tableRes.ok) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={title}
           description="View grades"
@@ -91,7 +91,7 @@ export default async function GradesViewPage({
   const table = tableRes.data;
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       <PageHeader
         title={title}
         description={`${table.group.name} • ${table.subject.name}`}

@@ -146,6 +146,52 @@ export class AdminUserController {
         typeof req.body?.phone === "string" && req.body.phone.trim()
           ? req.body.phone.trim()
           : null;
+      const telegram =
+        typeof req.body?.telegram === "string" && req.body.telegram.trim()
+          ? req.body.telegram.trim()
+          : null;
+      const note =
+        typeof req.body?.note === "string" && req.body.note.trim()
+          ? req.body.note.trim()
+          : null;
+      const departmentIds: string[] = Array.isArray(req.body?.departmentIds)
+        ? Array.from(
+            new Set(
+              req.body.departmentIds
+                .filter((v: unknown): v is string => typeof v === "string")
+                .map((v: string) => v.trim())
+                .filter(Boolean),
+            ),
+          )
+        : typeof req.body?.departmentId === "string" &&
+            req.body.departmentId.trim()
+          ? [req.body.departmentId.trim()]
+          : [];
+      const subjectIds: string[] = Array.isArray(req.body?.subjectIds)
+        ? Array.from(
+            new Set(
+              req.body.subjectIds
+                .filter((v: unknown): v is string => typeof v === "string")
+                .map((v: string) => v.trim())
+                .filter(Boolean),
+            ),
+          )
+        : [];
+      const availability: Array<{ weekday: any; timeSlotId: string }> =
+        Array.isArray(req.body?.availability)
+          ? req.body.availability
+              .filter(
+                (slot: any) =>
+                  slot &&
+                  typeof slot.weekday === "string" &&
+                  typeof slot.timeSlotId === "string" &&
+                  slot.timeSlotId.trim(),
+              )
+              .map((slot: any) => ({
+                weekday: slot.weekday.trim().toUpperCase(),
+                timeSlotId: slot.timeSlotId.trim(),
+              }))
+          : [];
 
       if (!email || !email.includes("@")) {
         return fail(res, 400, "A valid email address is required");
@@ -185,6 +231,7 @@ export class AdminUserController {
         let teacherId: string | undefined;
 
         if (roleRaw === Role.TEACHER) {
+          const primaryDeptId = departmentIds[0] ?? null;
           const existingTeacher = await tx.teacher.findFirst({
             where: { email, user: null },
             select: { id: true },
@@ -195,7 +242,13 @@ export class AdminUserController {
               data: {
                 fullName,
                 ...(staffNo ? { staffNo } : {}),
+                ...(primaryDeptId ? { departmentId: primaryDeptId } : {}),
                 ...(phone ? { phone } : {}),
+                ...(telegram ? { telegram } : {}),
+                ...(note ? { note } : {}),
+                ...(subjectIds.length
+                  ? { subjects: { set: subjectIds.map((id) => ({ id })) } }
+                  : {}),
               },
             });
             teacherId = existingTeacher.id;
@@ -205,11 +258,40 @@ export class AdminUserController {
                 fullName,
                 email,
                 staffNo,
+                departmentId: primaryDeptId,
                 phone,
+                telegram,
+                note,
+                ...(subjectIds.length
+                  ? { subjects: { connect: subjectIds.map((id) => ({ id })) } }
+                  : {}),
               },
               select: { id: true },
             });
             teacherId = teacher.id;
+          }
+
+          if (departmentIds.length) {
+            await tx.teacherDepartment.deleteMany({ where: { teacherId } });
+            await tx.teacherDepartment.createMany({
+              data: departmentIds.map((departmentId) => ({
+                teacherId: teacherId!,
+                departmentId,
+              })),
+              skipDuplicates: true,
+            });
+          }
+
+          if (availability.length) {
+            await tx.teacherAvailability.deleteMany({ where: { teacherId } });
+            await tx.teacherAvailability.createMany({
+              data: availability.map((slot) => ({
+                teacherId: teacherId!,
+                weekday: slot.weekday,
+                timeSlotId: slot.timeSlotId,
+              })),
+              skipDuplicates: true,
+            });
           }
         }
 

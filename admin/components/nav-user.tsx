@@ -1,30 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
-import {
-  BellIcon,
-  CreditCardIcon,
-  LogOutIcon,
-  MoreVerticalIcon,
-  UserCircleIcon,
-  Moon,
-  Sun,
-  Monitor,
-} from "lucide-react";
+import { LogOutIcon, MoreVerticalIcon, ShieldCheck } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   SidebarMenu,
@@ -33,6 +19,46 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { authApi } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+function formatRoleLabel(role?: string) {
+  switch (role) {
+    case "SUPER_ADMIN":
+      return "Super Admin";
+    case "ADMIN":
+      return "Admin";
+    case "MANAGER":
+      return "Manager";
+    case "TEACHER":
+      return "Teacher";
+    default:
+      return role || "Staff";
+  }
+}
+
+function roleBadgeStyle(role?: string) {
+  switch (role) {
+    case "SUPER_ADMIN":
+      return "bg-violet-500/15 text-violet-400 border-violet-500/30";
+    case "ADMIN":
+      return "bg-sky-500/15 text-sky-400 border-sky-500/30";
+    case "MANAGER":
+      return "bg-amber-500/15 text-amber-400 border-amber-500/30";
+    case "TEACHER":
+      return "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+    default:
+      return "bg-muted text-muted-foreground border-border";
+  }
+}
+
+function getInitials(name: string, email: string) {
+  const src = (name || email || "U").trim();
+  const parts = src.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0]![0]! + parts[1]![0]!).toUpperCase();
+  }
+  return src.slice(0, 2).toUpperCase();
+}
 
 export function NavUser({
   user,
@@ -41,18 +67,21 @@ export function NavUser({
   user: {
     name: string;
     email: string;
-    avatar: string;
+    role?: string;
+    avatar?: string;
   };
   lang?: string;
 }) {
   const { isMobile } = useSidebar();
   const router = useRouter();
-  const { setTheme, theme } = useTheme();
 
   const handleLogout = () => {
     authApi.logout();
     router.push(`/${lang || "en"}/login`);
   };
+
+  const initials = getInitials(user.name, user.email);
+  const roleLabel = formatRoleLabel(user.role);
 
   return (
     <SidebarMenu>
@@ -63,17 +92,28 @@ export function NavUser({
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <Avatar className="h-8 w-8 rounded-lg grayscale">
-                <AvatarImage src={user.avatar} alt={user.name} />
-                <AvatarFallback className="rounded-lg">CN</AvatarFallback>
+              <Avatar className="h-8 w-8 rounded-lg">
+                <AvatarFallback className="rounded-lg text-xs font-semibold bg-primary/10 text-primary">
+                  {initials}
+                </AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
+              <div className="grid flex-1 text-left text-sm leading-tight gap-0.5">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="truncate font-medium">{user.name}</span>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full border px-1.5 py-0 text-[10px] font-medium leading-4",
+                      roleBadgeStyle(user.role),
+                    )}
+                  >
+                    {roleLabel}
+                  </span>
+                </div>
                 <span className="truncate text-xs text-muted-foreground">
                   {user.email}
                 </span>
               </div>
-              <MoreVerticalIcon className="ml-auto size-4" />
+              <MoreVerticalIcon className="ml-auto size-4 shrink-0" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -83,64 +123,36 @@ export function NavUser({
             sideOffset={4}
           >
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+              <div className="flex items-center gap-2.5 px-2 py-2 text-left text-sm">
                 <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarImage src={user.avatar} alt={user.name} />
-                  <AvatarFallback className="rounded-lg">CN</AvatarFallback>
+                  <AvatarFallback className="rounded-lg text-xs font-semibold bg-primary/10 text-primary">
+                    {initials}
+                  </AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid flex-1 text-left text-sm leading-tight gap-0.5">
                   <span className="truncate font-medium">{user.name}</span>
                   <span className="truncate text-xs text-muted-foreground">
                     {user.email}
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-1 inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
+                      roleBadgeStyle(user.role),
+                    )}
+                  >
+                    <ShieldCheck className="h-3 w-3" />
+                    {roleLabel}
                   </span>
                 </div>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <UserCircleIcon />
-                Account
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCardIcon />
-                Billing
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <BellIcon />
-                Notifications
-              </DropdownMenuItem>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  {theme === "light" ? (
-                    <Sun className="mr-2 h-4 w-4" />
-                  ) : theme === "dark" ? (
-                    <Moon className="mr-2 h-4 w-4" />
-                  ) : (
-                    <Monitor className="mr-2 h-4 w-4" />
-                  )}
-                  <span>Theme</span>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuItem onClick={() => setTheme("light")}>
-                    <Sun className="mr-2 h-4 w-4" />
-                    Light
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setTheme("dark")}>
-                    <Moon className="mr-2 h-4 w-4" />
-                    Dark
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setTheme("system")}>
-                    <Monitor className="mr-2 h-4 w-4" />
-                    System
-                  </DropdownMenuItem>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout}>
-              <LogOutIcon />
-              Log out
+            <DropdownMenuItem
+              onClick={handleLogout}
+              className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
+            >
+              <LogOutIcon className="mr-2 h-4 w-4" />
+              {lang === "uz" ? "Chiqish" : "Log out"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

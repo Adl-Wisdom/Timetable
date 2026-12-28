@@ -52,7 +52,7 @@ export default async function AttendanceManagePage({
   );
   if (!metaRes.ok) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={dict?.nav?.attendance ?? "Attendance"}
           description="Manage attendance"
@@ -93,7 +93,7 @@ export default async function AttendanceManagePage({
 
   if (subjects.length === 0) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={dict?.nav?.attendance ?? "Attendance"}
           description={group.name}
@@ -150,7 +150,7 @@ export default async function AttendanceManagePage({
       };
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       <PageHeader
         title={dict?.nav?.attendance ?? "Attendance"}
         description="Manage attendance for a group"

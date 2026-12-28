@@ -78,7 +78,7 @@ export function TeacherEditView({
     .toUpperCase();
 
   return (
-    <div className="relative container max-w-7xl space-y-8 py-8">
+    <div className="relative w-full space-y-6">
       <div aria-hidden className={teacherLightWash} />
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div className="space-y-4">

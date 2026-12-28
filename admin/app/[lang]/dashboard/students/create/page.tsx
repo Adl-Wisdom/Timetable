@@ -98,7 +98,7 @@ export default function CreateStudentPage({
   };
 
   return (
-    <div className="container max-w-2xl py-8 space-y-8">
+    <div className="w-full max-w-3xl space-y-6">
       <div className="flex items-center justify-between gap-4">
         <Link
           href={`/${lang}/dashboard/students`}

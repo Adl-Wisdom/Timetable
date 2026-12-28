@@ -15,7 +15,7 @@ export default async function SchedulePage({
   const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       <PageHeader
         title={dict.schedule.title}
         description={dict.schedule.description}

@@ -39,7 +39,7 @@ export default async function GradesManagePage({
   );
   if (!metaRes.ok) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={dict?.nav?.grades ?? "Grades"}
           description="Manage grades"
@@ -80,7 +80,7 @@ export default async function GradesManagePage({
 
   if (subjects.length === 0) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={dict?.nav?.grades ?? "Grades"}
           description={group.name}
@@ -126,7 +126,7 @@ export default async function GradesManagePage({
       };
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       <PageHeader
         title={dict?.nav?.grades ?? "Grades"}
         description="Manage grades for a group"

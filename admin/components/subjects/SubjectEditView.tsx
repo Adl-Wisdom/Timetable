@@ -167,7 +167,7 @@ export function SubjectEditView({
   }
 
   return (
-    <div className="relative container max-w-7xl py-10 space-y-8 animate-in fade-in duration-500">
+    <div className="relative w-full space-y-6 animate-in fade-in duration-500">
       <div className={teacherLightWash} />
 
       <div className="flex flex-col gap-4 px-1 sm:flex-row sm:items-center sm:justify-between">

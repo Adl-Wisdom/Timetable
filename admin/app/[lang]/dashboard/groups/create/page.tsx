@@ -119,7 +119,7 @@ export default function CreateGroupPage({
   const canSubmit = Boolean(name.trim()) && !createMutation.isPending;
 
   return (
-    <div className="container max-w-2xl mx-auto py-6 space-y-6">
+    <div className="w-full max-w-3xl space-y-6">
       <div className="flex items-center justify-between gap-4">
         <Link
           href={`/${lang}/dashboard/groups`}

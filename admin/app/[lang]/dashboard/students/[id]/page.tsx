@@ -69,7 +69,7 @@ export default function StudentDetailPage({
   };
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       {/* Back Button & Title */}
       <Link
         href={`/${lang}/dashboard/students`}

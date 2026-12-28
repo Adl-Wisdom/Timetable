@@ -59,7 +59,7 @@ export default async function AttendanceViewPage({
 
   if (!groupId || !subjectId) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={title}
           description="View attendance"
@@ -90,7 +90,7 @@ export default async function AttendanceViewPage({
 
   if (!tableRes.ok) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={title}
           description="View attendance"
@@ -127,7 +127,7 @@ export default async function AttendanceViewPage({
   const table = tableRes.data;
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       <PageHeader
         title={title}
         description={`${table.group.name} • ${table.subject.name} • ${from} → ${to}`}

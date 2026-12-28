@@ -75,7 +75,7 @@ export default function TeacherViewPage({ params: { lang } }: { params: { lang: 
     .slice(0, 2);
 
   return (
-    <div className="relative container max-w-7xl py-10 space-y-10 animate-in fade-in duration-500">
+    <div className="relative w-full space-y-6 animate-in fade-in duration-500">
       <div aria-hidden className={teacherLightWash} />
       
       {/* HEADER SECTION */}

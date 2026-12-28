@@ -118,7 +118,7 @@ export function GroupDetailView({
   const isLoading = groupLoading || studentsLoading;
 
   return (
-    <div className="container max-w-7xl py-10 space-y-8">
+    <div className="w-full space-y-6">
       {/* Top Navigation & Breadcrumb */}
       <div className="flex items-center gap-4 px-1">
         <Link

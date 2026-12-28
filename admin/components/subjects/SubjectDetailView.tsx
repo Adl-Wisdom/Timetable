@@ -71,7 +71,7 @@ export function SubjectDetailView({ lang, dict, id }: { lang: string; dict: any;
   if (!subject) return null;
 
   return (
-    <div className="container max-w-7xl py-10 space-y-8 animate-in fade-in duration-700">
+    <div className="w-full space-y-6 animate-in fade-in duration-700">
       
       {/* Top Navigation */}
       <div className="flex items-center gap-4 px-1">

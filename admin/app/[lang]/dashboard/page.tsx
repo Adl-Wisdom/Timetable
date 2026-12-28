@@ -51,7 +51,7 @@ export default function DashboardPage({
   const base = `/${lang}/dashboard`;
 
   return (
-    <div className="container max-w-7xl py-10 space-y-10 animate-in fade-in duration-700">
+    <div className="w-full space-y-6 animate-in fade-in duration-700">
       {/* PRIMARY STATS (SectionCards - ichida statistika bor deb hisoblaymiz) */}
       <section>
         <SectionCards />

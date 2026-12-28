@@ -641,14 +641,7 @@ export const maintenanceApi = {
 
 export const adminUsersApi = {
   list: () => axios.get("/api/admin/users"),
-  create: (data: {
-    email: string;
-    password: string;
-    role: "ADMIN" | "MANAGER" | "TEACHER";
-    fullName?: string;
-    staffNo?: string;
-    phone?: string;
-  }) => axios.post("/api/admin/users", data),
+  create: (data: Record<string, any>) => axios.post("/api/admin/users", data),
   update: (
     id: string,
     data: { role?: "ADMIN" | "MANAGER" | "TEACHER"; password?: string },

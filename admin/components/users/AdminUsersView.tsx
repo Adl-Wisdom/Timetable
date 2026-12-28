@@ -11,7 +11,6 @@ import {
   Search,
   Shield,
   ShieldAlert,
-  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -167,7 +166,7 @@ export function AdminUsersView({ lang, dict }: { lang: string; dict: any }) {
 
   if (currentUser && !isSuperAdmin) {
     return (
-      <div className="relative container max-w-3xl py-12">
+      <div className="relative w-full max-w-3xl py-4">
         <div className={teacherLightWash} />
         <div className={cn(teacherGlassCard, "p-8 text-center space-y-3")}>
           <ShieldAlert className="h-10 w-10 text-amber-500 mx-auto" />
@@ -189,17 +188,13 @@ export function AdminUsersView({ lang, dict }: { lang: string; dict: any }) {
       : `/${lang}/dashboard/users/create?role=ADMIN`;
 
   return (
-    <div className="relative container max-w-6xl py-10 space-y-6">
+    <div className="relative w-full space-y-5">
       <div className={teacherLightWash} />
 
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between px-1">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-violet-200/80 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            {t.superAdminBadge ?? "Super Admin"}
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white/90">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white/90">
             {t.title ?? "Users & Roles"}
           </h1>
           <p className="text-sm text-muted-foreground max-w-2xl">

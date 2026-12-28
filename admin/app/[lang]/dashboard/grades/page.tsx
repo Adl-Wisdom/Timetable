@@ -109,7 +109,7 @@ export default async function GradesPage({
 
   if (!metaRes.ok) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={title}
           description="Browse groups and open one to manage grades"
@@ -128,7 +128,7 @@ export default async function GradesPage({
 
   if (sections.length === 0) {
     return (
-      <div className="container max-w-7xl py-10 space-y-12">
+      <div className="w-full space-y-6">
         <PageHeader
           title={title}
           description="Pick a subject, then open a group to manage grades"
@@ -143,7 +143,7 @@ export default async function GradesPage({
   const firstOpenKey = sections[0]?.key ?? null;
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       <PageHeader
         title={title}
         description="Pick a subject, then open a group to manage grades"

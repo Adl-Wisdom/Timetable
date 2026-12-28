@@ -98,7 +98,7 @@ export function CohortDetailView({
 
   if (isLoading || !cohort) {
     return (
-      <div className="container max-w-7xl py-10">
+      <div className="w-full space-y-6">
         {dict?.common?.loading ?? "Loading..."}
       </div>
     );
@@ -107,7 +107,7 @@ export function CohortDetailView({
   const groups = Array.isArray(cohort.groups) ? cohort.groups : [];
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       <PageHeader
         title={`${dict?.nav?.cohorts ?? "Cohorts"}: ${cohort.code}`}
       />

@@ -239,7 +239,7 @@ export function SubjectsView({ lang, dict }: { lang: string; dict: any }) {
   };
 
   return (
-    <div className="relative container max-w-7xl py-10 space-y-12">
+    <div className="relative w-full space-y-6">
       <div className={teacherLightWash} />
       <PageHeader
         title={dict?.nav?.subjects ?? t.title ?? "Subjects"}

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Eye, EyeOff, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -69,7 +69,28 @@ interface TeacherFormProps {
   lang: string;
   dict: any;
   successHref?: string;
-  onSubmit: (data: CreateTeacherInput | UpdateTeacherInput) => Promise<void>;
+  showPasswordField?: boolean;
+  onSubmit: (
+    data: (CreateTeacherInput | UpdateTeacherInput) & { password?: string },
+  ) => Promise<void>;
+}
+
+function generateTeacherPassword() {
+  const chars =
+    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+  let out = "";
+  const arr = new Uint32Array(14);
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(arr);
+    for (let i = 0; i < arr.length; i++) {
+      out += chars[arr[i]! % chars.length];
+    }
+  } else {
+    for (let i = 0; i < 14; i++) {
+      out += chars[Math.floor(Math.random() * chars.length)];
+    }
+  }
+  return out;
 }
 
 export function TeacherForm({
@@ -77,6 +98,7 @@ export function TeacherForm({
   lang,
   dict,
   successHref,
+  showPasswordField = false,
   onSubmit,
 }: TeacherFormProps) {
   const router = useRouter();
@@ -88,6 +110,8 @@ export function TeacherForm({
   const [email, setEmail] = useState(
     teacher?.email || teacher?.user?.email || "",
   );
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [staffNo, setStaffNo] = useState(teacher?.staffNo || "");
   const initialDepartmentIds = useMemo(() => {
     const fromList = (teacher?.departments ?? []).map((d) => d.id);
@@ -219,6 +243,13 @@ export function TeacherForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (showPasswordField && password.trim().length < 6) {
+      toast.error(
+        dict?.users?.passwordPlaceholder ||
+          "Parol kamida 6 ta belgidan iborat bo'lishi kerak",
+      );
+      return;
+    }
     if (!selectedDepartmentIds.length) {
       toast.error(t.departmentRequired || "Kamida bitta kafedra tanlang");
       return;
@@ -248,6 +279,7 @@ export function TeacherForm({
       await onSubmit({
         fullName: fullName.trim(),
         ...(email ? { email } : {}),
+        ...(showPasswordField ? { password: password.trim() } : {}),
         staffNo: staffNo || null,
         departmentId: selectedDepartmentIds[0] ?? null,
         departmentIds: selectedDepartmentIds,
@@ -296,6 +328,51 @@ export function TeacherForm({
               className={cn("h-11 rounded-2xl", teacherGlassInput)}
             />
           </div>
+          {showPasswordField ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="teacher-password">
+                  {dict?.users?.password || "Password"}
+                </Label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPassword(generateTeacherPassword());
+                    setShowPassword(true);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  {dict?.users?.generatePassword || "Generate"}
+                </button>
+              </div>
+              <div className="relative">
+                <Input
+                  id="teacher-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  placeholder={
+                    dict?.users?.passwordPlaceholder || "Minimum 6 characters"
+                  }
+                  className={cn("h-11 rounded-2xl pr-10", teacherGlassInput)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="staffNo">{t.staffNo || "Xodim raqami"}</Label>
             <Input

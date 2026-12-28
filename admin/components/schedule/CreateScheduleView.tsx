@@ -114,7 +114,7 @@ export function CreateScheduleView({
   };
 
   return (
-    <div className="container max-w-2xl py-8 space-y-8">
+    <div className="w-full max-w-3xl space-y-6">
       <Link
         href={`/${lang}/dashboard/schedule`}
         className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"

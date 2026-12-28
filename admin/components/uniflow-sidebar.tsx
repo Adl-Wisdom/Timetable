@@ -308,9 +308,9 @@ export function UniFlowSidebar({
         <NavUser
           lang={lang}
           user={{
-            name: user?.email?.split("@")[0] || "Admin",
+            name: user?.fullName || user?.email?.split("@")[0] || "Admin",
             email: user?.email || "admin@uniflow",
-            avatar: "/avatars/shadcn.jpg",
+            role: user?.role,
           }}
         />
       </SidebarFooter>

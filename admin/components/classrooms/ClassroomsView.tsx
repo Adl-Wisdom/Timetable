@@ -243,7 +243,7 @@ export function ClassroomsView({
         editParsedCapacityDraft < 0));
 
   return (
-    <div className="container max-w-7xl py-10 space-y-12">
+    <div className="w-full space-y-6">
       <PageHeader
         title={dict?.nav?.classrooms ?? "Classrooms"}
         description={

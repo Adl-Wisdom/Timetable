@@ -57,7 +57,7 @@ export function CohortsView({ lang, dict }: { lang: string; dict: any }) {
   }, [cohorts]);
 
   return (
-    <div className="container max-w-7xl py-10 space-y-10">
+    <div className="w-full space-y-6">
       <PageHeader
         title={dict?.nav?.cohorts ?? "Academic Cohorts"}
         description="Browse student groups organized by academic cohorts"

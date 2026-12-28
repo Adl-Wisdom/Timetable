@@ -145,7 +145,7 @@ export function AddStudentsToGroupView({
     availableStudents.every((student) => selectedIds.includes(student.id));
 
   return (
-    <div className="container max-w-4xl py-8 space-y-6">
+    <div className="w-full max-w-5xl space-y-6">
       <Link
         href={`/${lang}/dashboard/groups/${groupId}`}
         className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"

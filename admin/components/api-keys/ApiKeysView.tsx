@@ -91,7 +91,7 @@ export function ApiKeysView({ lang, dict }: { lang: string; dict: any }) {
   const scopeLabel = (scope: Scope) => t.scopes?.[scope] ?? scope;
 
   return (
-    <div className="relative container max-w-5xl py-10 space-y-8">
+    <div className="relative w-full space-y-6">
       <div className={teacherLightWash} />
 
       <div className="space-y-2 px-1">

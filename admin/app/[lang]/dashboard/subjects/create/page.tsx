@@ -136,7 +136,7 @@ export default function CreateSubjectPage({
     !createMutation.isPending;
 
   return (
-    <div className="container max-w-7xl py-10 space-y-8 animate-in fade-in duration-500">
+    <div className="w-full space-y-6 animate-in fade-in duration-500">
       {/* Top Navigation & Breadcrumb Style Header */}
       <div className="flex items-center gap-4 px-1">
         <Button
