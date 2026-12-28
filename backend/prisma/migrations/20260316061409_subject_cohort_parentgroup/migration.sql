@@ -1,5 +1,5 @@
 -- AlterTable
-ALTER TABLE `subject` ADD COLUMN `cohortId` CHAR(36) NULL,
+ALTER TABLE `Subject` ADD COLUMN `cohortId` CHAR(36) NULL,
     ADD COLUMN `parentGroupId` CHAR(36) NULL;
 
 -- CreateIndex

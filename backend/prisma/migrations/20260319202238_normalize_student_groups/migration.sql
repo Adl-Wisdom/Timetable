@@ -8,13 +8,13 @@
 
 */
 -- DropForeignKey
-ALTER TABLE `student` DROP FOREIGN KEY `Student_groupId_fkey`;
+ALTER TABLE `Student` DROP FOREIGN KEY `Student_groupId_fkey`;
 
 -- DropIndex
-DROP INDEX `Student_groupId_fkey` ON `student`;
+DROP INDEX `Student_groupId_fkey` ON `Student`;
 
 -- AlterTable
-ALTER TABLE `student` DROP COLUMN `cohort`,
+ALTER TABLE `Student` DROP COLUMN `cohort`,
     DROP COLUMN `group`,
     DROP COLUMN `groupId`,
     DROP COLUMN `teacherIds`,
