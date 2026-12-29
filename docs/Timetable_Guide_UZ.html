@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniFlow Timetable — Tizim Arxitekturasi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --node-bg: #111114;
+      --node-hover: #17171c;
+      --node-active: #1a1a20;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --ink: #fafafa;
+      --ink-2: #a1a1aa;
+      --muted: #71717a;
+      --wire: #2e2e36;
+      --wire-active: #e4e4e7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Noto Sans JP", "Hiragino Sans", "BIZ UDPGothic", "Meiryo", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.055) 1px, transparent 0);
+      background-size: 28px 28px;
+      color: var(--ink);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html[lang="ja"] body {
+      font-family: "Noto Sans JP", "Hiragino Sans", "BIZ UDPGothic", "Meiryo", sans-serif;
+    }
+    html[lang="ja"] .top-title,
+    html[lang="ja"] .nd-title,
+    html[lang="ja"] .ins-title {
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    /* Full-bleed Canvas Stage (No Sidebar) */
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Minimal Top Bar */
+    .top-bar {
+      position: fixed;
+      top: 18px;
+      left: 26px;
+      right: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      pointer-events: none;
+      z-index: 40;
+    }
+    .top-left { pointer-events: auto; }
+    .top-title {
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    /* Clean Monochrome Filter Pills */
+    .flow-pills {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px;
+      border-radius: 11px;
+      background: #111114;
+      border: 1px solid var(--border);
+    }
+    .fp-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+    .fp-btn:hover { color: var(--ink); background: #1c1c21; }
+    .fp-btn.active { background: #fafafa; color: #09090b; }
+
+    /* Interactive Zoomable & Pannable 1320 x 700 Board */
+    .board-viewport {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 24px 36px;
+      cursor: default;
+    }
+    .board-viewport.panning { cursor: grabbing; }
+    .board {
+      position: relative;
+      width: 1320px;
+      height: 700px;
+      transform-origin: center center;
+      flex-shrink: 0;
+      will-change: transform;
+    }
+
+    .col-cap {
+      position: absolute;
+      top: 0;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #52525b;
+      pointer-events: none;
+    }
+
+    /* SVG Connectors Layer */
+    .wires-svg {
+      position: absolute;
+      inset: 0;
+      width: 1320px;
+      height: 700px;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .wire-base {
+      fill: none;
+      stroke: var(--wire);
+      stroke-width: 1.75;
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+    }
+    .wire-dash {
+      fill: none;
+      stroke: #e4e4e7;
+      stroke-width: 2;
+      stroke-dasharray: 5 7;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      animation: wireFlow 1.5s linear infinite;
+    }
+    @keyframes wireFlow { to { stroke-dashoffset: -24; } }
+
+    .wire-group.dim .wire-base { opacity: 0.14; }
+    .wire-group.dim .wire-pulse { opacity: 0; }
+    .wire-group.active .wire-base { stroke: #a1a1aa; stroke-width: 2.1; opacity: 0.9; }
+    .wire-group.active .wire-dash { opacity: 0.85; }
+    .wire-pulse { opacity: 0.55; transition: opacity 0.2s ease; }
+    .wire-group.active .wire-pulse { opacity: 1; }
+
+    .edge-label-bg {
+      fill: #09090b;
+      stroke: #3f3f46;
+      stroke-width: 1;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .edge-label-txt {
+      font-size: 10.5px;
+      font-weight: 650;
+      fill: #f4f4f5;
+      text-anchor: middle;
+      dominant-baseline: central;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .wire-group.active .edge-label-bg,
+    .wire-group.active .edge-label-txt { opacity: 1; }
+
+    /* Draggable & Gently Floating Monochrome Nodes */
+    .node {
+      position: absolute;
+      background: var(--node-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      cursor: grab;
+      z-index: 15;
+      box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.85);
+      transition: border-color 0.18s ease, background 0.18s ease, opacity 0.2s ease, box-shadow 0.18s ease;
+      user-select: none;
+      touch-action: none;
+      animation: nodeFloat var(--fdur, 5.2s) ease-in-out var(--fdel, 0s) infinite;
+    }
+    @keyframes nodeFloat {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-4px); }
+    }
+    .node:hover {
+      background: var(--node-hover);
+      border-color: var(--border-strong);
+      z-index: 22;
+    }
+    .node.dragging {
+      cursor: grabbing;
+      animation: none !important;
+      background: #1c1c22;
+      border-color: #fafafa;
+      box-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.95);
+      z-index: 50;
+    }
+    .node.dim { opacity: 0.18; }
+    .node.active {
+      background: var(--node-active);
+      border-color: #e4e4e7;
+      box-shadow: 0 0 0 1px rgba(250, 250, 250, 0.18), 0 18px 34px -12px rgba(0, 0, 0, 0.9);
+      z-index: 25;
+    }
+    .node.hub {
+      background: #16161b;
+      border-color: #52525b;
+    }
+
+    .nd-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .nd-badge {
+      font-size: 10px;
+      font-weight: 650;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #1d1d22;
+      border: 1px solid #2e2e36;
+      color: #a1a1aa;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .node.active .nd-badge,
+    .node.hub .nd-badge {
+      background: #27272e;
+      border-color: #52525b;
+      color: #f4f4f5;
+    }
+    .nd-grip {
+      color: #52525b;
+      display: inline-flex;
+    }
+    .node:hover .nd-grip { color: #a1a1aa; }
+
+    .nd-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+      line-height: 1.22;
+    }
+    .nd-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+    .nd-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .nd-chip {
+      font-size: 10.5px;
+      font-weight: 550;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: #18181d;
+      border: 1px solid #27272e;
+      color: #d4d4d8;
+    }
+
+    /* Port Dots */
+    .port {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #27272a;
+      border: 1.5px solid #52525b;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .port-l { left: -4.5px; }
+    .port-r { right: -4.5px; }
+    .node.active .port,
+    .node.dragging .port {
+      background: #fafafa;
+      border-color: #fafafa;
+    }
+
+    /* Minimal Floating Icon-Only Bottom-Right Controls */
+    .controls {
+      position: fixed;
+      bottom: 18px;
+      right: 22px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 70;
+    }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border);
+      background: #111114; color: var(--ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .icon-btn:hover { background: #1d1d22; border-color: var(--border-strong); }
+    .icon-btn svg { width: 17px; height: 17px; }
+  </style>
+</head>
+<body>
+  <main class="stage" onclick="clearSelectionIfBg(event)">
+    <header class="top-bar">
+      <div class="top-left">
+        <div class="top-title" id="topTitle">UniFlow tizimi qanday bog'langan?</div>
+      </div>
+
+      <div class="flow-pills" id="flowPills"></div>
+    </header>
+
+    <div class="board-viewport" id="viewport">
+      <div class="board" id="board">
+        <div class="col-cap" style="left: 24px;"   id="cap1">1 · Asosiy Baza</div>
+        <div class="col-cap" style="left: 344px;"  id="cap2">2 · O'quv Bog'lovchilar</div>
+        <div class="col-cap" style="left: 688px;"  id="cap3">3 · Jadval Markazi</div>
+        <div class="col-cap" style="left: 1052px;" id="cap4">4 · Natija va API</div>
+
+        <svg class="wires-svg" id="wiresSvg" viewBox="0 0 1320 700"></svg>
+        <div id="nodesLayer"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Minimal Floating Icon-Only Bottom-Right Controls -->
+  <div class="controls">
+    <button class="icon-btn" onclick="toggleLang()" aria-label="Til (UZ / 日本語)" title="O'zbek / 日本語 (L)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/>
+        <path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="resetAll()" aria-label="Qayta tiklash" title="Joylashuvni tiklash (R)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="toggleFs()" aria-label="To'liq ekran" title="To'liq ekran (F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    /* =====================================================================
+       REAL UNIFLOW ARCHITECTURE (14 Nodes, Monochrome, Draggable, No Sheets)
+       ===================================================================== */
+    const DEFAULT_NODES = [
+      // Col 1: Sources
+      {
+        id: "user", x: 24, y: 34, w: 232, h: 112,
+        badge: { uz: "Auth · Email", ja: "認証・メール" },
+        title: { uz: "Users & Roles", ja: "ユーザー・権限" },
+        sub:   { uz: "Super Admin · Manager · Teacher", ja: "総管理者・マネージャー・教員" },
+        chips: ["Email parol", "RBAC"],
+        path:  "Users & Roles",
+        desc:  { uz: "Har bir xodim va ustozga rol beradi; yangi ustozga avtomatik login va vaqtinchalik parol yuboradi.", ja: "各スタッフ・教員に権限を付与し、新規教員へ仮パスワードを自動メール送信します。" }
+      },
+      {
+        id: "cohort", x: 24, y: 168, w: 232, h: 112,
+        badge: { uz: "Tuzilma", ja: "構成" },
+        title: { uz: "Cohorts & ParentGroups", ja: "学年・専攻グループ" },
+        sub:   { uz: "Kurslar (24, 25) · IT, Japanese", ja: "学年（24, 25）・IT・日本語" },
+        chips: ["Cohort 24", "IT / JP"],
+        path:  "Academic → Cohorts",
+        desc:  { uz: "Qabul yillari va asosiy yo'nalishlarni belgilaydi. Guruhlar va fanlar shu yerga bog'lanadi.", ja: "入学年度と専攻を定義します。グループと科目がここに紐づきます。" }
+      },
+      {
+        id: "student", x: 24, y: 302, w: 232, h: 112,
+        badge: { uz: "O'quvchilar", ja: "学生" },
+        title: { uz: "Students", ja: "学生マスタ" },
+        sub:   { uz: "Taro Yamada · Hana Suzuki", ja: "Taro Yamada・Hana Suzuki" },
+        chips: ["StudentGroup", "Status"],
+        path:  "Academic → Students",
+        desc:  { uz: "Talabalar guruhlarga (M:N) biriktiriladi hamda davomat va baholar yozuvlariga bog'lanadi.", ja: "学生はグループに所属（多対多）し、出席・成績データに直接紐づきます。" }
+      },
+      {
+        id: "room", x: 24, y: 436, w: 232, h: 110,
+        badge: { uz: "Resurs", ja: "施設" },
+        title: { uz: "Classrooms (Rooms)", ja: "教室マスタ" },
+        sub:   { uz: "B201 · Lab-1 · A101", ja: "B201・Lab-1・A101" },
+        chips: ["Sig'im", "Bandlik"],
+        path:  "Learning → Classrooms",
+        desc:  { uz: "Auditoriya va laboratoriyalar. Bir parada bitta xonaga 2 ta dars qo'yilishini tizim bloklaydi.", ja: "講義室・実習室を管理。同時限に2授業が重複しないよう自動ブロックします。" }
+      },
+      {
+        id: "timeslot", x: 24, y: 568, w: 232, h: 110,
+        badge: { uz: "Vaqt", ja: "時限" },
+        title: { uz: "TimeSlots & Holidays", ja: "時限・祝日設定" },
+        sub:   { uz: "1–6 para · 09:00 – 17:55", ja: "1〜6限 · 09:00〜17:55" },
+        chips: ["6 para", "Bayramlar"],
+        path:  "System → TimeSlots",
+        desc:  { uz: "Kunlik 6 ta para vaqti hamda dam olish/bayram kunlari. Ustoz ish vaqti va jadval shunga tayanadi.", ja: "1日6時限の時間帯と祝日を定義。教員の勤務時間と時間割の基準になります。" }
+      },
+
+      // Col 2: Core Entities
+      {
+        id: "teacher", x: 344, y: 58, w: 246, h: 126,
+        badge: { uz: "1 ta Manba", ja: "一元管理" },
+        title: { uz: "Teachers", ja: "教員" },
+        sub:   { uz: "Kenji Takahashi · Yuki Sato · Haruto Ito", ja: "Kenji Takahashi・Yuki Sato・Haruto Ito" },
+        chips: ["Login 1:1", "Fanlar M:N"],
+        path:  "Users & Roles → Teachers",
+        desc:  { uz: "Yagona o'qituvchilar bazasi: User (login), Subjects (fanlar), Availability (ish vaqti) va Schedule ga bog'lanadi.", ja: "教員の一元マスタ。ログイン(1:1)、担当科目(M:N)、勤務可能時間、時間割と連携します。" }
+      },
+      {
+        id: "avail", x: 344, y: 214, w: 246, h: 122,
+        badge: { uz: "Cheklov", ja: "制約条件" },
+        title: { uz: "Teacher Availability", ja: "教員の勤務可能時間" },
+        sub:   { uz: "Du–Ju · 1–6 para (bo'sh soatlar)", ja: "月〜金 · 1〜6限（空き時間）" },
+        chips: ["Du–Ju", "Band soatlar"],
+        path:  "Users & Roles → Add teacher",
+        desc:  { uz: "Har bir ustoz qaysi kun va parada dars bera olishini belgilaydi. AI ham, qo'lda jadval ham bunga bo'ysunadi.", ja: "各教員が授業可能な曜日・時限を保持。AI自動生成と手動編集の両方に適用されます。" }
+      },
+      {
+        id: "subject", x: 344, y: 366, w: 246, h: 122,
+        badge: { uz: "O'quv rejasi", ja: "カリキュラム" },
+        title: { uz: "Subjects", ja: "科目" },
+        sub:   { uz: "Web Dev · Algorithms · Japanese N5", ja: "Web Dev・Algorithms・Japanese N5" },
+        chips: ["Haftalik soat", "Ustozlar M:N"],
+        path:  "Learning → Subjects",
+        desc:  { uz: "O'qitiladigan fanlar va dars soni. Qaysi o'qituvchi qaysi fandan dars berishi shu bog'lanish orqali aniqlanadi.", ja: "開講科目と授業回数。どの教員がどの科目を担当するかが多対多で紐づきます。" }
+      },
+      {
+        id: "group", x: 344, y: 518, w: 246, h: 126,
+        badge: { uz: "Guruhlar", ja: "グループ" },
+        title: { uz: "Groups", ja: "学生グループ" },
+        sub:   { uz: "IT Group · JP-25F · 24A · 23A", ja: "IT Group・JP-25F・24A・23A" },
+        chips: ["Cohort", "Students M:N"],
+        path:  "Academic → Groups",
+        desc:  { uz: "Talabalarni birlashtiruvchi guruhlar. Jadvaldagi ustunlar, darslar va baho jurnali guruh bo'yicha yuritiladi.", ja: "学生をまとめるクラス単位。時間割の列・授業・成績簿はグループ単位で管理されます。" }
+      },
+
+      // Col 3: Scheduling Core
+      {
+        id: "ai", x: 688, y: 98, w: 264, h: 136,
+        badge: { uz: "Google OR-Tools", ja: "最適化エンジン" },
+        title: { uz: "AI Schedule Solver", ja: "AI時間割ソルバー" },
+        sub:   { uz: "CP-SAT · 0 ta to'qnashuv bilan tuzish", ja: "CP-SAT · 重複ゼロで自動最適化" },
+        chips: ["Requirements", "1 bosish"],
+        path:  "Schedule → Generate",
+        desc:  { uz: "Ustoz ish vaqti, bayramlar, xona va guruh talablarini hisoblab butun oylik jadvalni avtomatik yaratadi.", ja: "教員の空き時間・祝日・教室・グループ条件を計算し、1ヶ月分の時間割を自動生成します。" }
+      },
+      {
+        id: "schedule", x: 688, y: 300, w: 264, h: 196, hub: true,
+        badge: { uz: "Tizim Markazi", ja: "中核モジュール" },
+        title: { uz: "Schedule / Lessons", ja: "時間割・授業データ" },
+        sub:   { uz: "Group + Subject + Teacher + Room + Para", ja: "グループ＋科目＋教員＋教室＋時限" },
+        chips: ["Drag & Drop", "Avto-himoya", "Oylik jadval"],
+        path:  "Schedule → Manage & View",
+        desc:  { uz: "Butun tizimning yuragi: barcha 5 ta asosiy element shu yerda birlashib dars kartochkasini hosil qiladi.", ja: "システムの中核。5つの基本要素が統合されて授業カードとなり、出席・成績・APIへ連携されます。" }
+      },
+
+      // Col 4: Outputs & API (No Sheets)
+      {
+        id: "attendance", x: 1052, y: 98, w: 244, h: 132,
+        badge: { uz: "Teacher", ja: "教員操作" },
+        title: { uz: "Attendance (Davomat)", ja: "出席管理" },
+        sub:   { uz: "Har bir dars bo'yicha Keldi / Kelmadi", ja: "各授業ごとの出席・欠席記録" },
+        chips: ["Lesson", "Student"],
+        path:  "Dashboard → Attendance",
+        desc:  { uz: "Jadvaldagi har bir dars (Lesson) va talaba (Student) kesimida davomat yuritiladi.", ja: "時間割の各授業と学生ごとに、出席・欠席ステータスを記録します。" }
+      },
+      {
+        id: "grades", x: 1052, y: 282, w: 244, h: 132,
+        badge: { uz: "Teacher", ja: "教員操作" },
+        title: { uz: "Grades (Baholar)", ja: "成績管理" },
+        sub:   { uz: "GradeBook · Ballar va o'rtacha ko'rsatkich", ja: "成績簿・点数および平均点" },
+        chips: ["Group", "Subject", "Student"],
+        path:  "Dashboard → Grades",
+        desc:  { uz: "Guruh va fan bo'yicha baholar jurnali; o'qituvchilar talabalar ballarini kiritadi.", ja: "グループ・科目ごとの成績簿。教員が学生の点数を入力・管理します。" }
+      },
+      {
+        id: "api", x: 1052, y: 466, w: 244, h: 132,
+        badge: { uz: "Read-Only", ja: "読み取り専用" },
+        title: { uz: "External API Keys", ja: "外部連携 APIキー" },
+        sub:   { uz: "Student Portal · Mobil ilovalar", ja: "学生ポータル・モバイルアプリ" },
+        chips: ["/api/v1/schedule", "Revoke"],
+        path:  "Dashboard → API Keys",
+        desc:  { uz: "Tashqi portallar va ilovalarga jadval, guruh va ustoz ma'lumotlarini xavfsiz o'qish imkonini beradi.", ja: "外部ポータルやアプリへ時間割・グループ・教員データを安全に読み取り専用で提供します。" }
+      }
+    ];
+
+    const EDGES = [
+      { id: "e1",  from: "user",     to: "teacher",    label: { uz: "1:1 Login", ja: "1:1 ログイン" } },
+      { id: "e2",  from: "cohort",   to: "group",      label: { uz: "1:N Kurs", ja: "1:N 学年" } },
+      { id: "e3",  from: "cohort",   to: "subject",    label: { uz: "1:N Reja", ja: "1:N 科目" } },
+      { id: "e4",  from: "student",  to: "group",      label: { uz: "M:N A'zo", ja: "M:N 所属" } },
+      { id: "e5",  from: "teacher",  to: "avail",      label: { uz: "1:N Vaqt", ja: "1:N 空き時間" }, sameCol: true },
+      { id: "e6",  from: "teacher",  to: "subject",    label: { uz: "M:N Fan", ja: "M:N 担当科目" }, sameCol: true },
+      { id: "e7",  from: "timeslot", to: "avail",      label: { uz: "1–6 para", ja: "1〜6限" } },
+      { id: "e8",  from: "avail",    to: "ai",         label: { uz: "Bo'sh soat", ja: "空き制約" } },
+      { id: "e9",  from: "subject",  to: "ai",         label: { uz: "Dars soni", ja: "コマ数" } },
+      { id: "e10", from: "ai",       to: "schedule",   label: { uz: "Avto-jadval", ja: "自動生成" }, sameCol: true },
+      { id: "e11", from: "teacher",  to: "schedule",   label: { uz: "Ustoz", ja: "教員" } },
+      { id: "e12", from: "subject",  to: "schedule",   label: { uz: "Fan", ja: "科目" } },
+      { id: "e13", from: "group",    to: "schedule",   label: { uz: "Guruh", ja: "グループ" } },
+      { id: "e14", from: "room",     to: "schedule",   label: { uz: "Xona", ja: "教室" } },
+      { id: "e15", from: "timeslot", to: "schedule",   label: { uz: "Para", ja: "時限" } },
+      { id: "e16", from: "schedule", to: "attendance", label: { uz: "Dars → Davomat", ja: "授業→出席" } },
+      { id: "e17", from: "schedule", to: "grades",     label: { uz: "Fan → Baholar", ja: "科目→成績" } },
+      { id: "e18", from: "schedule", to: "api",        label: { uz: "Read-Only API", ja: "参照API" } }
+    ];
+
+    const FLOWS = [
+      { id: "all",          name: { uz: "Hammasi", ja: "すべて" },        nodes: null, edges: null, focus: "schedule" },
+      { id: "teacher_flow", name: { uz: "Ustozlar", ja: "教員" },          nodes: ["user", "teacher", "avail", "subject", "timeslot", "schedule"], edges: ["e1", "e5", "e6", "e7", "e11", "e12"], focus: "teacher" },
+      { id: "student_flow", name: { uz: "Talabalar", ja: "学生" },         nodes: ["cohort", "student", "group", "subject", "schedule"], edges: ["e2", "e3", "e4", "e12", "e13"], focus: "group" },
+      { id: "ai_flow",      name: { uz: "AI Solver", ja: "AIソルバー" },   nodes: ["teacher", "avail", "subject", "group", "room", "timeslot", "ai", "schedule"], edges: ["e5", "e7", "e8", "e9", "e10", "e13", "e14", "e15"], focus: "ai" },
+      { id: "daily_flow",   name: { uz: "Davomat & Baho", ja: "出席・成績" }, nodes: ["teacher", "student", "group", "schedule", "attendance", "grades"], edges: ["e4", "e11", "e13", "e16", "e17"], focus: "attendance" },
+      { id: "api_flow",     name: { uz: "API", ja: "外部API" },            nodes: ["schedule", "api"], edges: ["e18"], focus: "api" }
+    ];
+
+    const UI_TEXT = {
+      topTitle: { uz: "UniFlow tizimi qanday bog'langan?", ja: "UniFlow システム連携マップ" },
+      cap1:     { uz: "1 · Asosiy Baza", ja: "1 · 基礎データ" },
+      cap2:     { uz: "2 · O'quv Bog'lovchilar", ja: "2 · コア要素" },
+      cap3:     { uz: "3 · Jadval Markazi", ja: "3 · 時間割エンジン" },
+      cap4:     { uz: "4 · Natija va API", ja: "4 · 出力・外部連携" }
+    };
+
+    // Mutable runtime node positions (supports live dragging + reset)
+    const nodes = DEFAULT_NODES.map((n) => ({ ...n }));
+    const nodeMap = Object.fromEntries(nodes.map((n) => [n.id, n]));
+
+    let lang = "uz";
+    let activeFlowId = "all";
+    let selectedNodeId = null;
+    let baseScale = 1;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+
+    function getTotalScale() { return baseScale * zoom; }
+    function applyBoardTransform() {
+      const board = document.getElementById("board");
+      board.style.transform = `translate(${panX.toFixed(1)}px, ${panY.toFixed(1)}px) scale(${getTotalScale().toFixed(4)})`;
+    }
+
+    const nodesLayer = document.getElementById("nodesLayer");
+    const wiresSvg = document.getElementById("wiresSvg");
+    const flowPills = document.getElementById("flowPills");
+
+    function computeEdgeGeom(edge) {
+      const a = nodeMap[edge.from];
+      const b = nodeMap[edge.to];
+      const sameCol = Math.abs(a.x - b.x) < 90;
+
+      if (sameCol) {
+        const sideX = Math.max(a.x + a.w, b.x + b.w) + 34;
+        const x1 = a.x + a.w, y1 = a.y + a.h * 0.56;
+        const x2 = b.x + b.w, y2 = b.y + b.h * 0.44;
+        return {
+          d: `M ${x1} ${y1} C ${sideX} ${y1}, ${sideX} ${y2}, ${x2} ${y2}`,
+          lx: sideX + 6,
+          ly: (y1 + y2) / 2
+        };
+      }
+
+      const forward = a.x + a.w / 2 <= b.x + b.w / 2;
+      const x1 = forward ? a.x + a.w : a.x;
+      const y1 = a.y + a.h / 2;
+      const x2 = forward ? b.x : b.x + b.w;
+      const y2 = b.y + b.h / 2;
+      const dx = Math.max(54, Math.abs(x2 - x1) * 0.46) * (forward ? 1 : -1);
+      return {
+        d: `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`,
+        lx: (x1 + x2) / 2,
+        ly: (y1 + y2) / 2
+      };
+    }
+
+    function updateEdgeSVG(edge) {
+      const wg = document.getElementById(`wg-${edge.id}`);
+      if (!wg) return;
+      const { d, lx, ly } = computeEdgeGeom(edge);
+      wg.querySelector(".wire-base").setAttribute("d", d);
+      wg.querySelector(".wire-dash").setAttribute("d", d);
+      const rect = wg.querySelector(".edge-label-bg");
+      const txt = wg.querySelector(".edge-label-txt");
+      rect.setAttribute("x", lx - 44);
+      rect.setAttribute("y", ly - 10);
+      txt.setAttribute("x", lx);
+      txt.setAttribute("y", ly);
+    }
+
+    function buildGraph() {
+      // Top filter pills
+      flowPills.innerHTML = "";
+      FLOWS.forEach((f) => {
+        const btn = document.createElement("button");
+        btn.className = `fp-btn${f.id === activeFlowId ? " active" : ""}`;
+        btn.id = `fp-${f.id}`;
+        btn.setAttribute("data-flow-name", f.id);
+        btn.textContent = f.name[lang];
+        btn.onclick = () => applyFlow(f.id);
+        flowPills.appendChild(btn);
+      });
+
+      // Nodes
+      nodesLayer.innerHTML = "";
+      nodes.forEach((n, idx) => {
+        const el = document.createElement("div");
+        el.className = `node${n.hub ? " hub" : ""}`;
+        el.id = `nd-${n.id}`;
+        el.style.left = `${n.x}px`;
+        el.style.top = `${n.y}px`;
+        el.style.width = `${n.w}px`;
+        el.style.minHeight = `${n.h}px`;
+        // Gentle staggered floating duration & delay
+        el.style.setProperty("--fdur", `${(4.6 + (idx % 5) * 0.55).toFixed(2)}s`);
+        el.style.setProperty("--fdel", `${((idx % 7) * -0.65).toFixed(2)}s`);
+
+        el.innerHTML = `
+          <span class="port port-l"></span>
+          <span class="port port-r"></span>
+          <div class="nd-head">
+            <span class="nd-badge" data-nd-badge="${n.id}">${n.badge[lang]}</span>
+            <span class="nd-grip">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/>
+                <circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/>
+                <circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/>
+              </svg>
+            </span>
+          </div>
+          <div class="nd-title" data-nd-title="${n.id}">${n.title[lang]}</div>
+          <div class="nd-sub" data-nd-sub="${n.id}">${n.sub[lang]}</div>
+          <div class="nd-chips">${n.chips.map((c) => `<span class="nd-chip">${c}</span>`).join("")}</div>
+        `;
+
+        attachDragAndClick(el, n);
+        nodesLayer.appendChild(el);
+      });
+
+      // SVG Edges
+      wiresSvg.innerHTML = "";
+      EDGES.forEach((edge, i) => {
+        const { d, lx, ly } = computeEdgeGeom(edge);
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "wire-group");
+        g.setAttribute("id", `wg-${edge.id}`);
+
+        const pathId = `wp-${edge.id}`;
+        const dur = (2.6 + (i % 4) * 0.45).toFixed(2);
+        const begin = ((i % 5) * 0.38).toFixed(2);
+
+        g.innerHTML = `
+          <path id="${pathId}" class="wire-base" d="${d}" />
+          <path class="wire-dash" d="${d}" />
+          <circle class="wire-pulse" r="3" fill="#fafafa">
+            <animateMotion dur="${dur}s" begin="${begin}s" repeatCount="indefinite">
+              <mpath href="#${pathId}" />
+            </animateMotion>
+          </circle>
+          <rect class="edge-label-bg" x="${lx - 44}" y="${ly - 10}" width="88" height="20" rx="10" />
+          <text class="edge-label-txt" x="${lx}" y="${ly}" data-edge-lbl="${edge.id}">${edge.label[lang]}</text>
+        `;
+        wiresSvg.appendChild(g);
+      });
+    }
+
+    /* Smooth 60fps Pointer Drag + Live Wire Recalculation */
+    function attachDragAndClick(el, node) {
+      let startX = 0, startY = 0, origX = 0, origY = 0, moved = false;
+
+      el.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return; // Middle-click (button 1) passes through for canvas pan
+        e.stopPropagation();
+        el.setPointerCapture(e.pointerId);
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = node.x;
+        origY = node.y;
+        moved = false;
+        el.classList.add("dragging");
+
+        const onMove = (ev) => {
+          const s = getTotalScale();
+          const dx = (ev.clientX - startX) / s;
+          const dy = (ev.clientY - startY) / s;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+          if (!moved) return;
+
+          node.x = Math.max(-160, Math.min(1480 - node.w, origX + dx));
+          node.y = Math.max(-60, Math.min(760 - node.h, origY + dy));
+          el.style.left = `${node.x}px`;
+          el.style.top = `${node.y}px`;
+
+          EDGES.forEach((edge) => {
+            if (edge.from === node.id || edge.to === node.id) updateEdgeSVG(edge);
+          });
+        };
+
+        const onUp = (ev) => {
+          el.releasePointerCapture(ev.pointerId);
+          el.classList.remove("dragging");
+          el.removeEventListener("pointermove", onMove);
+          el.removeEventListener("pointerup", onUp);
+          el.removeEventListener("pointercancel", onUp);
+          if (!moved) selectNode(node.id);
+        };
+
+        el.addEventListener("pointermove", onMove);
+        el.addEventListener("pointerup", onUp);
+        el.addEventListener("pointercancel", onUp);
+      });
+    }
+
+    function applyHighlight(activeNodesSet, activeEdgesSet) {
+      nodes.forEach((n) => {
+        const el = document.getElementById(`nd-${n.id}`);
+        if (!activeNodesSet) {
+          el.classList.remove("dim", "active");
+        } else if (activeNodesSet.has(n.id)) {
+          el.classList.remove("dim");
+          el.classList.add("active");
+        } else {
+          el.classList.remove("active");
+          el.classList.add("dim");
+        }
+      });
+
+      EDGES.forEach((e) => {
+        const wg = document.getElementById(`wg-${e.id}`);
+        if (!activeEdgesSet) {
+          wg.classList.remove("dim", "active");
+        } else if (activeEdgesSet.has(e.id)) {
+          wg.classList.remove("dim");
+          wg.classList.add("active");
+        } else {
+          wg.classList.remove("active");
+          wg.classList.add("dim");
+        }
+      });
+    }
+
+    function applyFlow(flowId) {
+      activeFlowId = flowId;
+      selectedNodeId = null;
+      const flow = FLOWS.find((f) => f.id === flowId);
+      document.querySelectorAll(".fp-btn").forEach((b) => b.classList.toggle("active", b.id === `fp-${flowId}`));
+
+      if (!flow.nodes) applyHighlight(null, null);
+      else applyHighlight(new Set(flow.nodes), new Set(flow.edges));
+    }
+
+    function selectNode(nodeId) {
+      selectedNodeId = nodeId;
+      document.querySelectorAll(".fp-btn").forEach((b) => b.classList.remove("active"));
+      const connectedEdges = EDGES.filter((e) => e.from === nodeId || e.to === nodeId);
+      const nodeSet = new Set([nodeId]);
+      const edgeSet = new Set();
+      connectedEdges.forEach((e) => { edgeSet.add(e.id); nodeSet.add(e.from); nodeSet.add(e.to); });
+      applyHighlight(nodeSet, edgeSet);
+    }
+
+    function clearSelectionIfBg(e) {
+      if (e.target.closest(".node") || e.target.closest(".top-bar") || e.target.closest(".controls")) return;
+      if (selectedNodeId) applyFlow("all");
+    }
+
+    function resetAll() {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      applyBoardTransform();
+      DEFAULT_NODES.forEach((dn) => {
+        const n = nodeMap[dn.id];
+        n.x = dn.x;
+        n.y = dn.y;
+        const el = document.getElementById(`nd-${n.id}`);
+        el.style.left = `${n.x}px`;
+        el.style.top = `${n.y}px`;
+      });
+      EDGES.forEach(updateEdgeSVG);
+      applyFlow("all");
+    }
+
+    /* Mouse Wheel (Mouse 3 Scroll) Zoom + Middle-Click (Mouse 3) / Background Pan */
+    const viewport = document.getElementById("viewport");
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const cx = e.clientX - (rect.left + rect.width / 2);
+      const cy = e.clientY - (rect.top + rect.height / 2);
+      const prevZoom = zoom;
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      zoom = Math.max(0.45, Math.min(2.4, zoom * factor));
+      const ratio = zoom / prevZoom;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      applyBoardTransform();
+    }, { passive: false });
+
+    viewport.addEventListener("pointerdown", (e) => {
+      // Allow panning with Middle-Mouse (Mouse 3, button === 1) anywhere OR Left-Mouse on empty canvas
+      const isMiddle = e.button === 1;
+      const isEmptyLeft = e.button === 0 && !e.target.closest(".node");
+      if (!isMiddle && !isEmptyLeft) return;
+      if (isMiddle) e.preventDefault();
+
+      viewport.setPointerCapture(e.pointerId);
+      viewport.classList.add("panning");
+      const sx = e.clientX, sy = e.clientY;
+      const ox = panX, oy = panY;
+
+      const onMove = (ev) => {
+        panX = ox + (ev.clientX - sx);
+        panY = oy + (ev.clientY - sy);
+        applyBoardTransform();
+      };
+      const onUp = (ev) => {
+        viewport.releasePointerCapture(ev.pointerId);
+        viewport.classList.remove("panning");
+        viewport.removeEventListener("pointermove", onMove);
+        viewport.removeEventListener("pointerup", onUp);
+        viewport.removeEventListener("pointercancel", onUp);
+      };
+      viewport.addEventListener("pointermove", onMove);
+      viewport.addEventListener("pointerup", onUp);
+      viewport.addEventListener("pointercancel", onUp);
+    });
+
+    // Prevent browser auto-scroll icon on middle-click
+    viewport.addEventListener("auxclick", (e) => { if (e.button === 1) e.preventDefault(); });
+
+    function toggleFs() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+
+    function toggleLang() {
+      lang = lang === "uz" ? "ja" : "uz";
+      document.documentElement.lang = lang;
+      document.title = lang === "ja" ? "UniFlow Timetable — システム連携マップ" : "UniFlow Timetable — Tizim Arxitekturasi";
+
+      Object.keys(UI_TEXT).forEach((k) => {
+        const el = document.getElementById(k);
+        if (el) el.textContent = UI_TEXT[k][lang];
+      });
+      nodes.forEach((n) => {
+        document.querySelector(`[data-nd-badge="${n.id}"]`).textContent = n.badge[lang];
+        document.querySelector(`[data-nd-title="${n.id}"]`).textContent = n.title[lang];
+        document.querySelector(`[data-nd-sub="${n.id}"]`).textContent = n.sub[lang];
+      });
+      EDGES.forEach((e) => {
+        document.querySelector(`[data-edge-lbl="${e.id}"]`).textContent = e.label[lang];
+      });
+      FLOWS.forEach((f) => {
+        document.querySelector(`[data-flow-name="${f.id}"]`).textContent = f.name[lang];
+      });
+    }
+
+    function fitBoard() {
+      const availW = viewport.clientWidth - 40;
+      const availH = viewport.clientHeight - 92;
+      baseScale = Math.min(1, availW / 1320, availH / 700);
+      applyBoardTransform();
+    }
+
+    window.addEventListener("resize", fitBoard);
+    document.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "l") toggleLang();
+      if (e.key.toLowerCase() === "r") resetAll();
+      if (e.key.toLowerCase() === "f") toggleFs();
+    });
+
+    buildGraph();
+    applyFlow("all");
+    fitBoard();
+  </script>
+</body>
+</html>

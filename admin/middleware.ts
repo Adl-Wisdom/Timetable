@@ -40,8 +40,13 @@ function isPublicPath(pathname: string): boolean {
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  // Serve standalone public presentation directly without locale/auth redirect
-  if (pathname === "/presentation" || pathname === "/presentation/") {
+  // Serve standalone public presentation & guide directly without locale/auth redirect
+  if (
+    pathname === "/presentation" ||
+    pathname === "/presentation/" ||
+    pathname === "/guide" ||
+    pathname === "/guide/"
+  ) {
     return NextResponse.next();
   }
 
@@ -94,7 +99,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Skip all internal paths (_next, api, static files, presentation)
-    "/((?!api|presentation|_next/static|_next/image|favicon.ico|.*\\..*|monitoring).*)",
+    // Skip all internal paths (_next, api, static files, presentation, guide)
+    "/((?!api|presentation|guide|_next/static|_next/image|favicon.ico|.*\\..*|monitoring).*)",
   ],
 };
