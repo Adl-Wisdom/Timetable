@@ -34,8 +34,8 @@ export class AdminGroupController {
 
   create = async (req: Request, res: Response) => {
     try {
-      const { name, cohortId, parentGroupId } = req.body ?? {};
-      if (!name || typeof name !== "string") {
+      const { name, cohortId, parentGroupId, isClub } = req.body ?? {};
+      if (!name || typeof name !== "string" || !name.trim()) {
         return fail(res, 400, "name is required");
       }
 
@@ -55,10 +55,34 @@ export class AdminGroupController {
         return fail(res, 400, "parentGroupId must be a string or null");
       }
 
+      const normalizedCohortId =
+        typeof cohortId === "string" && cohortId.trim() ? cohortId.trim() : null;
+      const normalizedParentGroupId =
+        typeof parentGroupId === "string" && parentGroupId.trim()
+          ? parentGroupId.trim()
+          : null;
+
+      if (!isClub) {
+        if (!normalizedCohortId) {
+          return fail(
+            res,
+            400,
+            "Cohort is required for academic groups. Use Clubs for extra classes without a cohort.",
+          );
+        }
+        if (!normalizedParentGroupId) {
+          return fail(
+            res,
+            400,
+            "Department is required for academic groups. Use Clubs for extra classes without a department.",
+          );
+        }
+      }
+
       const group = await this.groupService.create({
-        name,
-        cohortId: cohortId === "" ? null : (cohortId as any),
-        parentGroupId: parentGroupId === "" ? null : (parentGroupId as any),
+        name: name.trim(),
+        cohortId: isClub ? null : normalizedCohortId,
+        parentGroupId: normalizedParentGroupId,
       });
 
       return created(res, "Group created", group);

@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniFlow Timetable — To'liq Foydalanuvchi Qo'llanmasi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #1c2331;
+      --surface: #242d3f;
+      --surface-2: #2c374c;
+      --dark: #121215;
+      --dark-2: #19191f;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --orange: #fbbf24;
+      --blue: #60a5fa;
+      --green: #34d399;
+      --red: #f87171;
+      --violet: #c084fc;
+      --sb-w: 292px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Noto Sans JP", "Hiragino Sans", "BIZ UDPGothic", "Meiryo", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html[lang="ja"] body {
+      font-family: "Noto Sans JP", "Hiragino Sans", "BIZ UDPGothic", "Meiryo", sans-serif;
+    }
+    html[lang="ja"] h2,
+    html[lang="ja"] .step-title {
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      background: rgba(248, 250, 252, 0.8);
+      transition: width 0.25s ease;
+      z-index: 90;
+    }
+
+    .shell {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ==================== COLLAPSIBLE GROUPED SIDEBAR ==================== */
+    .sidebar {
+      width: var(--sb-w);
+      flex-shrink: 0;
+      background: #141a26;
+      border-right: 1px solid var(--border);
+      padding: 18px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      transition: margin-left 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+      z-index: 40;
+    }
+    .shell.collapsed .sidebar {
+      margin-left: calc(var(--sb-w) * -1);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .sidebar::-webkit-scrollbar { width: 5px; }
+    .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+
+    .sb-top {
+      padding: 2px 6px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sb-brand { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+    .sb-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .sb-search {
+      width: 100%;
+      background: #1c2333;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .sb-search::placeholder { color: #64748b; }
+    .sb-search:focus { border-color: var(--border-strong); }
+
+    .sb-group { display: flex; flex-direction: column; gap: 3px; }
+    .sb-group-head {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      padding: 7px 8px 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 7px;
+    }
+    .sb-group-head:hover { color: var(--ink); background: rgba(255,255,255,0.04); }
+    .sb-chev { transition: transform 0.18s ease; opacity: 0.7; }
+    .sb-group.closed .sb-chev { transform: rotate(-90deg); }
+    .sb-group.closed .sb-list { display: none; }
+    .sb-list { display: flex; flex-direction: column; gap: 2px; }
+
+    .sb-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      border-radius: 8px;
+      padding: 7.5px 9px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.13s ease, color 0.13s ease, border-color 0.13s ease;
+    }
+    .sb-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--ink); }
+    .sb-btn.active {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: #ffffff;
+    }
+    .sb-num {
+      width: 20px; height: 20px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06); color: var(--muted);
+      font-size: 10px; font-weight: 750;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .sb-btn.active .sb-num { background: #f8fafc; color: #0f172a; }
+
+    .sb-toggle {
+      position: fixed; top: 16px; left: 16px;
+      width: 36px; height: 36px; border-radius: 10px; border: none;
+      background: rgba(255, 255, 255, 0.08); color: var(--ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; backdrop-filter: blur(8px);
+      transition: background 0.15s ease, left 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 70;
+    }
+    .sb-toggle:hover { background: rgba(255, 255, 255, 0.16); }
+    .sb-toggle svg { width: 17px; height: 17px; }
+    .shell:not(.collapsed) .sb-toggle { left: calc(var(--sb-w) + 14px); }
+
+    /* ==================== MAIN STAGE (ZERO HORIZONTAL SCROLLBAR) ==================== */
+    .main {
+      flex: 1;
+      position: relative;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .chapter {
+      position: absolute;
+      inset: 0;
+      padding: 50px 54px 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .chapter.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .chapter:not(.active) * { animation: none !important; }
+
+    .wrap { width: 100%; max-width: 1120px; margin: 0 auto; }
+
+    .chap-top {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap;
+    }
+    .crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      font-size: 12px; font-weight: 650; color: var(--ink-2); white-space: nowrap;
+    }
+    h2 {
+      font-size: clamp(28px, 3.2vw, 40px);
+      font-weight: 750; letter-spacing: -0.03em; line-height: 1.12; margin-bottom: 6px;
+    }
+    .sub { font-size: 15.5px; color: var(--ink-2); line-height: 1.5; max-width: 680px; }
+
+    .grid-2 {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.22fr;
+      gap: 30px;
+      align-items: center;
+    }
+    .steps { display: flex; flex-direction: column; gap: 12px; }
+    .step-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 15px; padding: 16px 19px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .step-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .step-title {
+      font-size: 16px; font-weight: 750; letter-spacing: -0.015em;
+      color: var(--ink); display: inline-flex; align-items: center; gap: 6px;
+    }
+    .step-desc { font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
+
+    /* Hover Tooltips */
+    .tip { position: relative; cursor: help; }
+    .tip-q {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 1px solid var(--border-strong); color: var(--muted);
+      font-size: 10px; font-weight: 700; flex-shrink: 0;
+    }
+    .tip::after {
+      content: attr(data-tip);
+      position: absolute; left: 0; bottom: calc(100% + 10px);
+      width: max-content; max-width: 290px; white-space: normal;
+      padding: 10px 13px; border-radius: 10px;
+      background: #1a1b23; border: 1px solid #3f3f4e; color: #f4f4f6;
+      font-size: 12px; font-weight: 450; line-height: 1.48;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.6);
+      opacity: 0; pointer-events: none; transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease; z-index: 120;
+    }
+    .tip:hover::after { opacity: 1; transform: translateY(0); }
+
+    /* Tags & Demo Cards */
+    .tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 650; padding: 3px 10px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .tag-orange { border-color: rgba(251,191,36,0.38); background: rgba(251,191,36,0.12); color: #fbbf24; }
+    .tag-blue   { border-color: rgba(96,165,250,0.38); background: rgba(96,165,250,0.12); color: #60a5fa; }
+    .tag-green  { border-color: rgba(52,211,153,0.38); background: rgba(52,211,153,0.12); color: #34d399; }
+    .tag-violet { border-color: rgba(192,132,252,0.38); background: rgba(192,132,252,0.12); color: #c4b5fd; }
+    .tag-red    { border-color: rgba(248,113,113,0.38); background: rgba(248,113,113,0.12); color: #f87171; }
+
+    .demo-card {
+      position: relative;
+      background: var(--dark);
+      border: 1px solid #2e2e36;
+      border-radius: 20px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.58);
+      overflow: hidden;
+    }
+
+    /* Animated Cursors (Strictly contained inside .demo-card so zero scrollbars ever!) */
+    .mp-cursor {
+      position: absolute; display: flex; align-items: flex-start; gap: 4px;
+      pointer-events: none; z-index: 60;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+    }
+    .mp-cursor svg { width: 25px; height: 25px; flex-shrink: 0; }
+    .mp-tag {
+      margin-top: 15px; margin-left: -5px; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; color: #0f172a; white-space: nowrap;
+    }
+
+    /* Reusable Mini UI Components inside Demos */
+    .ui-row {
+      background: var(--dark-2); border: 1px solid #2b2c36; border-radius: 11px;
+      padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .ui-field {
+      background: #181920; border: 1px solid #2d2f3b; border-radius: 9px;
+      padding: 9px 12px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .ui-field label { font-size: 10.5px; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; }
+    .ui-field span  { font-size: 13.5px; color: var(--ink); font-weight: 650; }
+    .ui-btn-primary {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 9px 16px; border-radius: 9px; background: #f8fafc; color: #0f172a;
+      font-size: 13px; font-weight: 750;
+    }
+    .pill-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      padding: 6px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 650;
+      background: #1e2029; border: 1px solid #303240; color: #e4e4e7;
+    }
+    .chip.v { background: rgba(192,132,252,0.12); border-color: rgba(192,132,252,0.34); color: #e9d5ff; }
+    .chip.b { background: rgba(96,165,250,0.12);  border-color: rgba(96,165,250,0.34);  color: #dbeafe; }
+    .chip.g { background: rgba(52,211,153,0.12);  border-color: rgba(52,211,153,0.34);  color: #d1fae5; }
+    .chip.o { background: rgba(251,191,36,0.12);  border-color: rgba(251,191,36,0.34);  color: #fef3c7; }
+
+    /* Shared Website Lesson Card */
+    .lcard {
+      background: #141418; border: 1px solid #2e2e37; border-radius: 11px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .lc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .lc-top strong { font-size: 13.5px; font-weight: 700; color: #f4f4f5; white-space: nowrap; }
+    .lc-pill {
+      display: inline-flex; align-items: center; gap: 5px; width: fit-content;
+      padding: 3px 9px; border-radius: 6px; background: #1f1f25; border: 1px solid #30303a;
+      font-size: 11.5px; font-weight: 600; color: #e4e4e7;
+    }
+    .lc-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #a1a1aa; }
+    .swap { display: inline-grid; align-items: center; }
+    .swap > * { grid-area: 1 / 1; white-space: nowrap; }
+    .ph { color: #52525e; font-weight: 500; }
+
+    /* Synced Left Step Card Glows (matching right demo beats) */
+    .step-card.st1 { animation: stGlow1 9s infinite; }
+    .step-card.st2 { animation: stGlow2 9s infinite; }
+    .step-card.st3 { animation: stGlow3 9s infinite; }
+    @keyframes stGlow1 {
+      0%, 29%  { border-color: rgba(251,191,36,0.85); background: #2b3449; box-shadow: 0 0 26px -6px rgba(251,191,36,0.45); }
+      33%, 100%{ border-color: var(--border); background: var(--surface); box-shadow: none; }
+    }
+    @keyframes stGlow2 {
+      0%, 31%  { border-color: var(--border); background: var(--surface); box-shadow: none; }
+      34%, 63% { border-color: rgba(96,165,250,0.85); background: #25334d; box-shadow: 0 0 26px -6px rgba(96,165,250,0.45); }
+      67%, 100%{ border-color: var(--border); background: var(--surface); box-shadow: none; }
+    }
+    @keyframes stGlow3 {
+      0%, 65%  { border-color: var(--border); background: var(--surface); box-shadow: none; }
+      68%, 95% { border-color: rgba(52,211,153,0.88); background: #233842; box-shadow: 0 0 26px -6px rgba(52,211,153,0.48); }
+      98%, 100%{ border-color: var(--border); background: var(--surface); box-shadow: none; }
+    }
+
+    /* Real Placeholder -> Value Swap synced to 9s 3-step demos */
+    .sw-ph1 { animation: swP1 9s infinite; } .sw-v1 { animation: swV1 9s infinite; }
+    .sw-ph2 { animation: swP2 9s infinite; } .sw-v2 { animation: swV2 9s infinite; }
+    .sw-ph3 { animation: swP3 9s infinite; } .sw-v3 { animation: swV3 9s infinite; }
+    @keyframes swP1 { 0%, 14% { opacity: 1; } 17%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
+    @keyframes swV1 { 0%, 14% { opacity: 0; transform: translateY(-2px); } 18%, 95% { opacity: 1; transform: translateY(0); } 98%, 100% { opacity: 0; } }
+    @keyframes swP2 { 0%, 42% { opacity: 1; } 45%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
+    @keyframes swV2 { 0%, 42% { opacity: 0; transform: translateY(-2px); } 46%, 95% { opacity: 1; transform: translateY(0); } 98%, 100% { opacity: 0; } }
+    @keyframes swP3 { 0%, 72% { opacity: 1; } 75%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
+    @keyframes swV3 { 0%, 72% { opacity: 0; transform: translateY(-2px); } 76%, 95% { opacity: 1; transform: translateY(0); } 98%, 100% { opacity: 0; } }
+
+    /* Interactive Pill Toggle (Unselected -> Checked) */
+    .chk1 { animation: chkOn1 9s infinite; }
+    .chk2 { animation: chkOn2 9s infinite; }
+    .chk3 { animation: chkOn3 9s infinite; }
+    @keyframes chkOn1 { 0%, 14% { opacity: 0.35; transform: scale(0.97); } 18%, 95% { opacity: 1; transform: scale(1); } 98%, 100% { opacity: 0.35; } }
+    @keyframes chkOn2 { 0%, 42% { opacity: 0.35; transform: scale(0.97); } 46%, 95% { opacity: 1; transform: scale(1); } 98%, 100% { opacity: 0.35; } }
+    @keyframes chkOn3 { 0%, 72% { opacity: 0.35; transform: scale(0.97); } 76%, 95% { opacity: 1; transform: scale(1); } 98%, 100% { opacity: 0.35; } }
+
+    /* Bottom Demo Toast */
+    .demo-toast {
+      margin-top: 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(52,211,153,0.16); border: 1px solid rgba(52,211,153,0.5);
+      color: #34d399; font-size: 12px; font-weight: 700;
+      animation: toastPop 9s infinite;
+    }
+    @keyframes toastPop { 0%, 73% { opacity: 0; transform: translateY(4px); } 78%, 95% { opacity: 1; transform: translateY(0); } 98%, 100% { opacity: 0; } }
+
+    /* Generic 3-step sequential glow animations */
+    .g-s1 { animation: seq1 9s infinite; }
+    .g-s2 { animation: seq2 9s infinite; }
+    .g-s3 { animation: seq3 9s infinite; }
+    @keyframes seq1 { 0%, 28% { border-color: rgba(251,191,36,0.85); background: #221f1c; } 34%, 100% { border-color: #2b2c36; background: var(--dark-2); } }
+    @keyframes seq2 { 0%, 30% { border-color: #2b2c36; } 34%, 62% { border-color: rgba(96,165,250,0.85); background: #182233; } 68%, 100% { border-color: #2b2c36; background: var(--dark-2); } }
+    @keyframes seq3 { 0%, 64% { border-color: #2b2c36; } 68%, 94% { border-color: rgba(52,211,153,0.85); background: #142622; } 98%, 100% { border-color: #2b2c36; background: var(--dark-2); } }
+
+    /* Pinpoint Cursor Paths for Different Demo Layouts */
+    .cur-seq { animation: curSeq 9s infinite cubic-bezier(0.35,0,0.25,1); }
+    @keyframes curSeq {
+      0%, 4%   { left: 24%; top: 56%; opacity: 1; transform: scale(1); }
+      12%      { left: 56%; top: 20%; opacity: 1; transform: scale(1); }
+      15%      { left: 56%; top: 20%; opacity: 1; transform: scale(0.82); }
+      20%      { left: 56%; top: 20%; opacity: 1; transform: scale(1); }
+      40%      { left: 56%; top: 48%; opacity: 1; transform: scale(1); }
+      43%      { left: 56%; top: 48%; opacity: 1; transform: scale(0.82); }
+      48%      { left: 56%; top: 48%; opacity: 1; transform: scale(1); }
+      70%      { left: 56%; top: 75%; opacity: 1; transform: scale(1); }
+      73%      { left: 56%; top: 75%; opacity: 1; transform: scale(0.82); }
+      78%      { left: 56%; top: 75%; opacity: 1; transform: scale(1); }
+      85%, 96% { left: 82%; top: 78%; opacity: 0; transform: scale(1); }
+      100%     { left: 24%; top: 56%; opacity: 1; transform: scale(1); }
+    }
+
+    .cur-guard { animation: curGuard 9s infinite cubic-bezier(0.35,0,0.25,1); }
+    @keyframes curGuard {
+      0%, 5%   { left: 24%; top: 68%; opacity: 1; transform: scale(1); }
+      24%, 52% { left: 72%; top: 30%; opacity: 1; transform: scale(0.84); }
+      65%, 69% { left: 72%; top: 72%; opacity: 1; transform: scale(0.84); }
+      75%      { left: 72%; top: 72%; opacity: 1; transform: scale(1); }
+      82%, 96% { left: 84%; top: 68%; opacity: 0; transform: scale(1); }
+      100%     { left: 24%; top: 68%; opacity: 1; transform: scale(1); }
+    }
+
+    .cur-copy { animation: curCopy 9s infinite cubic-bezier(0.35,0,0.25,1); }
+    @keyframes curCopy {
+      0%, 5%   { left: 12%; top: 64%; opacity: 1; transform: scale(1); }
+      16%      { left: 27%; top: 24%; opacity: 1; transform: scale(1); }
+      20%      { left: 27%; top: 24%; opacity: 1; transform: scale(0.82); }
+      38%      { left: 50%; top: 48%; opacity: 1; transform: scale(0.84); }
+      46%      { left: 76%; top: 48%; opacity: 1; transform: scale(1); }
+      78%, 96% { left: 84%; top: 64%; opacity: 0; transform: scale(1); }
+      100%     { left: 12%; top: 64%; opacity: 1; transform: scale(1); }
+    }
+
+    /* 6-Para Teacher Availability + Chat Bubbles */
+    .av-grid { display: grid; grid-template-columns: 74px repeat(6, 1fr); gap: 6px; font-size: 12px; }
+    .av-h { text-align: center; font-weight: 650; color: var(--muted); padding-bottom: 4px; }
+    .av-t { font-weight: 650; color: #e4e4e7; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; }
+    .av-t small { font-size: 10px; color: var(--muted); font-weight: 500; }
+    .av-c { height: 31px; border-radius: 7px; border: 1px solid #2a2a33; background: #19191f; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: transparent; }
+    .av-c.all { animation: avAll 12s infinite; }
+    .av-c.off { animation: avOff 12s infinite; }
+    @keyframes avAll { 0%, 15% { background: #19191f; border-color: #2a2a33; color: transparent; } 19%, 94% { background: rgba(52,211,153,0.16); border-color: rgba(52,211,153,0.52); color: #34d399; } 97%, 100% { background: #19191f; color: transparent; } }
+    @keyframes avOff { 0%, 15% { background: #19191f; color: transparent; } 19%, 31% { background: rgba(52,211,153,0.16); border-color: rgba(52,211,153,0.52); color: #34d399; } 35%, 60% { background: rgba(248,113,113,0.2); border-color: rgba(248,113,113,0.8); color: #f87171; } 64%, 100% { background: #19191f; border-color: #2a2a33; color: transparent; } }
+    .preset { font-size: 12px; font-weight: 650; padding: 5px 12px; border-radius: 999px; border: 1px solid #31313a; background: #1f1f24; color: #cbd5e1; }
+    .preset.on { animation: prOn 12s infinite; }
+    @keyframes prOn { 0%, 14% { background: #1f1f24; color: #cbd5e1; } 18%, 94% { background: #f8fafc; color: #0f172a; } 97%, 100% { background: #1f1f24; color: #cbd5e1; } }
+    .av-mgr { animation: avMgr 12s infinite cubic-bezier(0.35,0,0.25,1); }
+    @keyframes avMgr {
+      0%, 4%   { left: 22%; top: 52%; opacity: 1; transform: scale(1); }
+      13%      { left: 72%; top: 8%;  opacity: 1; transform: scale(1); }
+      16%      { left: 72%; top: 8%;  opacity: 1; transform: scale(0.84); }
+      20%      { left: 72%; top: 8%;  opacity: 1; transform: scale(1); }
+      27%, 45% { left: 64%; top: 38%; opacity: 1; transform: scale(1); }
+      50%      { left: 50%; top: 68%; opacity: 1; transform: scale(1); }
+      60%      { left: 50%; top: 68%; opacity: 1; transform: scale(0.84); }
+      64%      { left: 50%; top: 68%; opacity: 1; transform: scale(1); }
+      74%, 95% { left: 78%; top: 60%; opacity: 0; transform: scale(1); }
+      100%     { left: 22%; top: 52%; opacity: 1; transform: scale(1); }
+    }
+    .av-tch { animation: avTch 12s infinite cubic-bezier(0.35,0,0.25,1); }
+    @keyframes avTch { 0%, 25% { left: 10%; top: 84%; opacity: 0; } 32%, 65% { left: 40%; top: 68%; opacity: 1; } 73%, 100% { left: 10%; top: 84%; opacity: 0; } }
+    .cstack { margin-top: 15px; margin-left: -4px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    .bubble { font-size: 12.5px; font-weight: 650; padding: 6px 11px; border-radius: 4px 13px 13px 13px; white-space: nowrap; box-shadow: 0 10px 22px rgba(0,0,0,0.55); }
+    .b-tch { background: #064e3b; border: 1.5px solid #34d399; color: #ecfdf5; animation: spT 12s infinite; }
+    .b-mgr { background: #451a03; border: 1.5px solid #fbbf24; color: #fef3c7; animation: spM 12s infinite; }
+    @keyframes spT { 0%, 31% { opacity: 0; } 35%, 49% { opacity: 1; } 53%, 100% { opacity: 0; } }
+    @keyframes spM { 0%, 48% { opacity: 0; } 52%, 67% { opacity: 1; } 71%, 100% { opacity: 0; } }
+
+    /* AI Grid & Manual Build */
+    .ai-grid5 { display: grid; grid-template-columns: 64px repeat(5, minmax(0, 1fr)); gap: 7px; }
+    .ai-sl { height: 64px; border-radius: 9px; border: 1px dashed #2a2a34; background: #17171d; position: relative; }
+    .ai-ls { position: absolute; inset: 3px; border-radius: 7px; padding: 5px 7px; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: #1f2430; border: 1px solid #333b4d; opacity: 0; }
+    .ai-ls strong { font-size: 11px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ai-ls span { font-size: 9.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ai-ls.bv { border-left: 3px solid var(--violet); } .ai-ls.bb { border-left: 3px solid var(--blue); }
+    .ai-ls.bg { border-left: 3px solid var(--green); }  .ai-ls.ba { border-left: 3px solid var(--orange); }
+    .ap1 { animation: apA 10s infinite; } .ap2 { animation: apB 10s infinite; } .ap3 { animation: apC 10s infinite; }
+    @keyframes apA { 0%, 26% { opacity: 0; transform: scale(0.9); } 32%, 94% { opacity: 1; transform: scale(1); } 98%, 100% { opacity: 0; } }
+    @keyframes apB { 0%, 38% { opacity: 0; transform: scale(0.9); } 44%, 94% { opacity: 1; transform: scale(1); } 98%, 100% { opacity: 0; } }
+    @keyframes apC { 0%, 50% { opacity: 0; transform: scale(0.9); } 56%, 94% { opacity: 1; transform: scale(1); } 98%, 100% { opacity: 0; } }
+    .ai-c1 { animation: aiC1 10s infinite ease-in-out; }
+    .ai-c2 { animation: aiC2 10s infinite ease-in-out; }
+    @keyframes aiC1 { 0%, 20% { left: 76%; top: 12%; opacity: 0; } 28% { left: 22%; top: 52%; opacity: 1; } 46% { left: 66%; top: 52%; opacity: 1; } 58%, 100% { left: 82%; top: 52%; opacity: 0; } }
+    @keyframes aiC2 { 0%, 22% { left: 76%; top: 12%; opacity: 0; } 34% { left: 42%; top: 78%; opacity: 1; } 52% { left: 76%; top: 78%; opacity: 1; } 62%, 100% { left: 82%; top: 78%; opacity: 0; } }
+
+    .m-dd { position: absolute; left: 0; top: calc(100% + 4px); width: 126px; background: #1a1b23; border: 1px solid #3b3d4e; border-radius: 8px; padding: 4px; box-shadow: 0 12px 24px rgba(0,0,0,0.7); z-index: 25; animation: mDd 14s infinite; opacity: 0; }
+    @keyframes mDd { 0%, 24% { opacity: 0; } 27%, 39% { opacity: 1; } 42%, 100% { opacity: 0; } }
+    .m-ph1 { animation: mph1 14s infinite; } .m-v1 { animation: mv1 14s infinite; }
+    .m-ph2 { animation: mph1 14s infinite; } .m-g0 { animation: mg0 14s infinite; } .m-v2 { animation: mv2 14s infinite; }
+    .m-ph3 { animation: mph3 14s infinite; } .m-v3 { animation: mv3 14s infinite; }
+    .m-ph4 { animation: mph4 14s infinite; } .m-v4 { animation: mv4 14s infinite; }
+    @keyframes mph1 { 0%, 15% { opacity: 1; } 18%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
+    @keyframes mv1  { 0%, 15% { opacity: 0; } 18%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+    @keyframes mg0  { 0%, 15% { opacity: 0; } 18%, 38% { opacity: 1; } 40%, 100% { opacity: 0; } }
+    @keyframes mv2  { 0%, 38% { opacity: 0; } 41%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+    @keyframes mph3 { 0%, 58% { opacity: 1; } 61%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
+    @keyframes mv3  { 0%, 58% { opacity: 0; } 61%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+    @keyframes mph4 { 0%, 78% { opacity: 1; } 81%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
+    @keyframes mv4  { 0%, 78% { opacity: 0; } 81%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+    .man-cur { animation: manCur 14s infinite cubic-bezier(0.35,0,0.25,1); }
+    @keyframes manCur {
+      0%, 4%   { left: 14%; top: 20%; opacity: 1; transform: scale(1); }
+      8%       { left: 14%; top: 20%; opacity: 1; transform: scale(0.84); }
+      16%      { left: 54%; top: 28%; opacity: 1; transform: scale(0.84); }
+      24%      { left: 52%; top: 44%; opacity: 1; transform: scale(0.84); }
+      35%      { left: 52%; top: 62%; opacity: 1; transform: scale(0.84); }
+      48%      { left: 14%; top: 52%; opacity: 1; transform: scale(0.84); }
+      59%      { left: 54%; top: 58%; opacity: 1; transform: scale(0.84); }
+      69%      { left: 14%; top: 80%; opacity: 1; transform: scale(0.84); }
+      79%      { left: 54%; top: 72%; opacity: 1; transform: scale(0.84); }
+      86%, 96% { left: 78%; top: 60%; opacity: 0; transform: scale(1); }
+      100%     { left: 14%; top: 20%; opacity: 1; transform: scale(1); }
+    }
+
+    /* CopyPlus & Conflict Guard & Attendance */
+    .exp-copy { animation: expPop 9s infinite; }
+    @keyframes expPop { 0%, 44% { opacity: 0; transform: scale(0.92); } 50%, 94% { opacity: 1; transform: scale(1); } 98%, 100% { opacity: 0; } }
+    .gd-red { animation: gdRed 9s infinite; } .gd-grn { animation: gdGrn 9s infinite; }
+    .gd-grn .lcard { animation: gdShow 9s infinite; }
+    @keyframes gdRed  { 0%, 24% { border-color: #2d2d38; } 28%, 54% { border-color: #f87171; background: rgba(248,113,113,0.16); } 60%, 100% { border-color: #2d2d38; background: #16161c; } }
+    @keyframes gdGrn  { 0%, 62% { border-style: dashed; border-color: #2d2d38; } 68%, 94% { border-style: solid; border-color: rgba(52,211,153,0.7); } 98%, 100% { border-style: dashed; border-color: #2d2d38; } }
+    @keyframes gdShow { 0%, 66% { opacity: 0; } 70%, 94% { opacity: 1; } 98%, 100% { opacity: 0; } }
+
+    .att-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .att-tbl th { text-align: left; font-size: 11px; color: var(--muted); padding: 7px 8px; border-bottom: 1px solid #282a35; }
+    .att-tbl td { padding: 10px 8px; border-bottom: 1px solid #22242e; font-weight: 600; }
+    .apill { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .ap-ok { background: rgba(52,211,153,0.16); color: #34d399; border: 1px solid rgba(52,211,153,0.45); }
+    .ap-no { background: rgba(248,113,113,0.16); color: #f87171; border: 1px solid rgba(248,113,113,0.45); }
+    .at1 { animation: atP1 8s infinite; } .at2 { animation: atP2 8s infinite; } .at3 { animation: atP3 8s infinite; }
+    @keyframes atP1 { 0%, 14% { opacity: 0.25; } 20%, 94% { opacity: 1; } 98%, 100% { opacity: 0.25; } }
+    @keyframes atP2 { 0%, 34% { opacity: 0.25; } 40%, 94% { opacity: 1; } 98%, 100% { opacity: 0.25; } }
+    @keyframes atP3 { 0%, 54% { opacity: 0.25; } 60%, 94% { opacity: 1; } 98%, 100% { opacity: 0.25; } }
+
+    .code-line {
+      margin-top: 12px; padding: 10px 13px; border-radius: 9px;
+      background: #181920; border: 1px solid #2b2d38;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #93c5fd;
+    }
+
+    /* Bottom-Right Minimal Floating Controls */
+    .controls {
+      position: fixed; bottom: 18px; right: 24px;
+      display: flex; align-items: center; gap: 6px; z-index: 70;
+    }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 10px; border: none;
+      background: rgba(255, 255, 255, 0.08); color: var(--ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; backdrop-filter: blur(8px);
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.16); transform: translateY(-1px); }
+    .icon-btn svg { width: 18px; height: 18px; }
+
+    @media (max-width: 1020px) {
+      .chapter { padding: 62px 20px 76px; justify-content: flex-start; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+
+  <div class="shell" id="shell">
+    <button class="sb-toggle" onclick="toggleSidebar()" aria-label="Menyu" title="Menyu (M)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>
+      </svg>
+    </button>
+
+    <!-- COLLAPSIBLE GROUPED LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sb-top">
+        <div class="sb-brand" id="sbBrand">UniFlow Qo'llanma</div>
+        <div class="sb-sub" id="sbSub">6 bo'lim · 18 ta batafsil dars</div>
+      </div>
+      <input class="sb-search" id="sbSearch" type="search" placeholder="Bo'lim qidirish..." oninput="filterNav(this.value)" />
+      <div id="sbGroups" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </aside>
+
+    <!-- RIGHT ANIMATED STAGE -->
+    <main class="main" id="mainStage"></main>
+  </div>
+
+  <!-- Minimal Floating Icon-Only Controls -->
+  <div class="controls">
+    <button class="icon-btn" onclick="toggleLang()" aria-label="Til (UZ / 日本語)" title="O'zbek / 日本語 (L)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/>
+        <path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="prev()" aria-label="Oldingi" title="Oldingi (←)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button class="icon-btn" onclick="next()" aria-label="Keyingi" title="Keyingi (→)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+    <button class="icon-btn" onclick="toggleFs()" aria-label="To'liq ekran" title="To'liq ekran (F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    /* =====================================================================
+       COMPLETE 6-GROUP / 18-CHAPTER UNIFLOW MANUAL DATA (UZ + JA)
+       ===================================================================== */
+    const GROUPS = [
+      { id: "users",    title: { uz: "Foydalanuvchilar & Rollar", ja: "ユーザーと権限" } },
+      { id: "teachers", title: { uz: "O'qituvchilar (To'liq)", ja: "教員管理（詳細）" } },
+      { id: "academic", title: { uz: "Akademik tuzilma", ja: "学務構造" } },
+      { id: "learning", title: { uz: "Fanlar va Xonalar", ja: "科目と教室" } },
+      { id: "schedule", title: { uz: "Jadval tuzish (5 usul)", ja: "時間割作成（5つの方法）" } },
+      { id: "daily",    title: { uz: "Davomat, Baholar & API", ja: "出席・成績・API" } }
+    ];
+
+    const CUR = (color, label, cls) => `
+      <div class="mp-cursor ${cls}">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="${color}" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span class="mp-tag" style="background:${color};">${label}</span>
+      </div>`;
+
+    const CHAPTERS = [
+      // 1. Roles
+      {
+        group: "users", crumb: "Users & Roles",
+        nav:   { uz: "Rollar va Huquqlar", ja: "役割とアクセス権限" },
+        title: { uz: "Rollar va Huquqlar", ja: "4つの役割と権限" },
+        sub:   { uz: "Har bir xodim faqat o'z vazifasiga mos bo'limlarni ko'radi va boshqaradi", ja: "各ユーザーは担当業務に応じた画面のみ利用できます" },
+        steps: [
+          { t: { uz: "Super Admin", ja: "Super Admin（総管理者）" }, b: { uz: "Bosh egasi", ja: "最高権限" }, bc: "tag-violet", d: { uz: "1 kishi (.env orqali). Barcha admin, manager va ustozlarni qo'shadi.", ja: "1名のみ。全スタッフと教員アカウントを管理します。" }, tip: { uz: "Super Admin boshqa foydalanuvchilarga rol beradi va o'chiradi.", ja: "全アカウントの作成・ロール変更権限を持ちます。" } },
+          { t: { uz: "Manager", ja: "Manager（教務マネージャー）" }, b: { uz: "Bosh yordamchi", ja: "教務全般" }, bc: "tag-orange", d: { uz: "Butun o'quv tizimi: jadval, kurslar, guruhlar, talabalar, fanlar va xonalarni yuritadi.", ja: "時間割・学年・グループ・学生・科目・教室を統括します。" }, tip: { uz: "Asosiy kundalik ishni Manager bajaradi.", ja: "日々の教務運用の中心となる役割です。" } },
+          { t: { uz: "Admin & Teacher", ja: "Admin・教員" }, b: { uz: "Texnik / Ustoz", ja: "技術・授業" }, bc: "tag-green", d: { uz: "Admin texnik sozlamalar va API ni, Teacher esa jadval, davomat va baholarni boshqaradi.", ja: "Adminは技術設定・API、教員は時間割・出席・成績を担当。" }, tip: { uz: "Teacher faqat o'z darslari va guruhlarini ko'radi.", ja: "教員は自身の担当授業と学生のみ閲覧可能です。" } }
+        ],
+        demo: () => `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="ui-row g-s1" style="flex-direction:column; align-items:flex-start;"><span class="tag tag-violet">1 · Super Admin</span><strong>Users & Roles</strong><span style="font-size:12px; color:var(--muted);">Full Access</span></div>
+            <div class="ui-row g-s2" style="flex-direction:column; align-items:flex-start;"><span class="tag tag-orange">2 · Manager</span><strong>Academic & Schedule</strong><span style="font-size:12px; color:var(--muted);">Groups · AI · Manage</span></div>
+            <div class="ui-row" style="flex-direction:column; align-items:flex-start;"><span class="tag tag-blue">3 · Admin</span><strong>API Keys & Dev</strong><span style="font-size:12px; color:var(--muted);">Read-Only Integrations</span></div>
+            <div class="ui-row g-s3" style="flex-direction:column; align-items:flex-start;"><span class="tag tag-green">4 · Teacher</span><strong>Lessons · Attendance</strong><span style="font-size:12px; color:var(--muted);">Grades & Schedule</span></div>
+          </div>`
+      },
+      // 2. Add Admin / Manager
+      {
+        group: "users", crumb: "Users & Roles → Admins",
+        nav:   { uz: "Admin va Manager qo'shish", ja: "Admin・Manager追加" },
+        title: { uz: "Admin va Manager qo'shish", ja: "Admin・Managerの登録" },
+        sub:   { uz: "Super Admin alohida Admins tabidan yangi boshqaruvchi qo'shib rolini tanlaydi", ja: "総管理者がAdminsタブから新しい管理者やマネージャーを作成します" },
+        steps: [
+          { t: { uz: "1. Admins tabini oching", ja: "1. Adminsタブを開く" }, b: { uz: "Users & Roles", ja: "管理画面" }, bc: "tag-violet", d: { uz: "Users & Roles sahifasida Admins va Teachers alohida tabda turadi.", ja: "AdminsとTeachersが2つのタブに分かれています。" }, tip: { uz: "Super Admin, Manager va Admin ro'yxati Admins tabida ko'rinadi.", ja: "管理者系アカウントはすべてAdminsタブに表示されます。" } },
+          { t: { uz: "2. Rolni tanlang", ja: "2. 権限を選択" }, b: { uz: "Manager / Admin", ja: "ロール選択" }, bc: "tag-orange", d: { uz: "Email, ism, parol kiritilib kerakli rol (Manager yoki Admin) belgilanadi.", ja: "氏名・メール・パスワードと役割を設定します。" }, tip: { uz: "O'quv bo'limi xodimiga Manager roli beriladi.", ja: "教務担当にはManagerロールを付与します。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; gap:8px;"><span class="tag tag-violet">Admins</span><span class="tag">Teachers</span></div>
+            <div class="ui-field g-s1"><label>Email *</label><span class="swap"><span class="ph sw-ph1">email@uniflow.uz</span><span class="sw-v1">manager@uniflow.uz</span></span></div>
+            <div class="ui-field g-s2"><label>Role *</label><span class="swap"><span class="ph sw-ph2">Select role ▾</span><span class="sw-v2">Manager (Bosh yordamchi) ▾</span></span></div>
+            <div class="ui-row g-s3"><span>Create User</span><span class="tag tag-green chk3">✓ Manager yaratildi</span></div>
+          </div>${CUR("#c084fc", "Super Admin", "cur-seq")}`
+      },
+      // 3. First Login & Password
+      {
+        group: "users", crumb: "Auth → Change Password",
+        nav:   { uz: "Birinchi kirish va Parol", ja: "初回ログインとパスワード" },
+        title: { uz: "Birinchi kirish va Parol", ja: "初回ログインとパスワード変更" },
+        sub:   { uz: "Yangi ustozga email orqali vaqtinchalik parol boradi — birinchi kirishda yangisini qo'yadi", ja: "新規教員へ仮パスワードが届き、初回ログイン時に安全なパスワードへ変更します" },
+        steps: [
+          { t: { uz: "1. Avtomatik email", ja: "1. 自動メール送信" }, b: { uz: "Resend", ja: "自動送信" }, bc: "tag-blue", d: { uz: "Ustoz yaratilganda parol kiritilmasa, tizim xavfsiz vaqtinchalik parol yaratib yuboradi.", ja: "パスワード未入力で作成すると仮パスワードを自動生成して送信します。" }, tip: { uz: "Email yetib bormasa, Teachers jadvalidan qayta yuborish tugmasi bor.", ja: "一覧画面からいつでも再送信が可能です。" } },
+          { t: { uz: "2. Majburiy parol almashtirish", ja: "2. パスワード変更画面" }, b: { uz: "Xavfsizlik", ja: "セキュリティ" }, bc: "tag-green", d: { uz: "Ustoz vaqtinchalik parol bilan kirganda darhol o'zining yangi parolini o'rnatadi.", ja: "仮パスワードでログイン後、強制的に新しいパスワードを設定します。" }, tip: { uz: "Kamida 8 ta belgidan iborat parol kiritiladi.", ja: "8文字以上の安全なパスワードを設定してください。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; flex-direction:column; gap:11px;">
+            <div class="ui-row g-s1"><div><strong>1. Temp Password Email</strong><div style="font-size:12px;color:var(--muted);">kenji@uniflow.uz · Temp#92xK</div></div><span class="tag tag-blue">Sent</span></div>
+            <div class="ui-row g-s2"><div><strong>2. First Login</strong><div style="font-size:12px;color:var(--muted);">mustChangePassword = true</div></div><span class="tag tag-orange">Modal</span></div>
+            <div class="ui-row g-s3"><div><strong>3. New Password Saved</strong><div style="font-size:12px;color:var(--muted);">Dashboard unlocked</div></div><span class="tag tag-green">✓ Active</span></div>
+          </div>${CUR("#34d399", "Teacher", "cur-seq")}`
+      },
+
+      // 4. Teacher Create
+      {
+        group: "teachers", crumb: "Users & Roles → Teachers → Add teacher",
+        nav:   { uz: "O'qituvchi yaratish", ja: "教員アカウント作成" },
+        title: { uz: "O'qituvchi yaratish", ja: "教員の新規作成" },
+        sub:   { uz: "O'qituvchilar faqat bitta joydan (Users & Roles → Teachers) yaratiladi — dublikat bo'lmaydi", ja: "教員はUsers & Rolesから一元作成するため、データの重複が起きません" },
+        steps: [
+          { t: { uz: "1. Asosiy ma'lumotlar", ja: "1. 基本情報の入力" }, b: { uz: "Ism + Email", ja: "必須項目" }, bc: "tag-green", d: { uz: "To'liq ism (Kenji Takahashi), email, telefon va staff raqami kiritiladi.", ja: "氏名・メールアドレス・電話番号・職員番号を入力します。" }, tip: { uz: "Email login sifatida ishlatiladi va unga parol yuboriladi.", ja: "メールアドレスがそのままログインIDになります。" } },
+          { t: { uz: "2. Yagona baza (Single Source)", ja: "2. 一元データベース" }, b: { uz: "1 ta jadval", ja: "一元管理" }, bc: "tag-blue", d: { uz: "Bu yerda yaratilgan ustoz avtomatik Academic → Teachers va Schedule da ko'rinadi.", ja: "作成するとAcademicとScheduleの全画面に即時反映されます。" }, tip: { uz: "Academic → Teachers da alohida create yo'q — hamma narsa bir joyda.", ja: "作成窓口を1つに統一しています。" } }
+        ],
+        demo: () => `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="ui-field g-s1"><label>Full Name *</label><span class="swap"><span class="ph sw-ph1">Ism kiriting</span><span class="sw-v1">Kenji Takahashi</span></span></div>
+            <div class="ui-field g-s1"><label>Staff No</label><span class="swap"><span class="ph sw-ph1">TCH-...</span><span class="sw-v1">TCH-204</span></span></div>
+            <div class="ui-field g-s2"><label>Email *</label><span class="swap"><span class="ph sw-ph2">email@jdu.uz</span><span class="sw-v2">kenji@jdu.uz</span></span></div>
+            <div class="ui-field g-s2"><label>Phone</label><span class="swap"><span class="ph sw-ph2">+998 ...</span><span class="sw-v2">+998 90 123 45 67</span></span></div>
+            <div class="ui-row g-s3" style="grid-column:span 2;"><span>Login &amp; Temp Password</span><span class="tag tag-green chk3">✓ Emailga yuborildi</span></div>
+          </div>${CUR("#c084fc", "Super Admin", "cur-seq")}`
+      },
+      // 5. Link Teacher to Departments & Subjects
+      {
+        group: "teachers", crumb: "Users & Roles → Add / Edit Teacher",
+        nav:   { uz: "Fan va Bo'limlarga bog'lash", ja: "科目・部門との紐づけ" },
+        title: { uz: "O'qituvchini Fan va Bo'limlarga bog'lash", ja: "教員への科目・部門の割り当て" },
+        sub:   { uz: "Bitta ustoz bir nechta bo'lim va bir nechta fandan dars bera oladi (M:N bog'lanish)", ja: "1人の教員に複数の部門と複数の担当科目を紐づけられます（多対多）" },
+        steps: [
+          { t: { uz: "1. Departments tanlash", ja: "1. 所属部門を選択" }, b: { uz: "IT / Japanese", ja: "複数選択可" }, bc: "tag-orange", d: { uz: "Ustoz qaysi bo'limlarda (IT, Japanese, Employability) ishlashi belgilanadi.", ja: "IT・日本語など担当する部門を選択します。" }, tip: { uz: "Bu jadval tuzishda ustozlarni bo'lim bo'yicha filtrlashni osonlashtiradi.", ja: "時間割作成時のフィルタリングに活用されます。" } },
+          { t: { uz: "2. Subjects biriktirish", ja: "2. 担当科目を紐づけ" }, b: { uz: "M:N bog'lanish", ja: "多対多" }, bc: "tag-violet", d: { uz: "Ustoz o'qitadigan aniq fanlar (Web Development, Database) tanlanadi.", ja: "担当する科目（Web Development、Database等）を登録します。" }, tip: { uz: "AI Generator da fan tanlanganda faqat shu fanga bog'langan ustozlar chiqadi!", ja: "AI生成画面では科目を選ぶと該当教員のみ絞り込まれます。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; flex-direction:column; gap:11px;">
+            <div class="ui-row g-s1"><strong>Kenji Takahashi</strong><span class="tag tag-green">Teacher</span></div>
+            <div class="ui-field g-s2">
+              <label>Departments</label>
+              <div class="pill-wrap" style="margin-top:4px;"><span class="chip o chk2">✓ IT</span><span class="chip o chk2">✓ Employability</span><span class="chip">Japanese</span></div>
+            </div>
+            <div class="ui-field g-s3">
+              <label>Assigned Subjects (M:N)</label>
+              <div class="pill-wrap" style="margin-top:4px;"><span class="chip v chk3">✓ Web Development</span><span class="chip v chk3">✓ Database</span><span class="chip">Algorithms</span></div>
+            </div>
+            <span class="demo-toast">✓ 2 ta bo'lim va 2 ta fan bog'landi</span>
+          </div>${CUR("#fbbf24", "Manager", "cur-seq")}`
+      },
+      // 6. Teacher 6-para Availability
+      {
+        group: "teachers", crumb: "Users & Roles → Teacher Availability",
+        nav:   { uz: "Ish vaqti belgilash (6 para)", ja: "勤務可能時間（6時限）" },
+        title: { uz: "O'qituvchi ish vaqti (6 para)", ja: "教員の勤務可能時間（1〜6限）" },
+        sub:   { uz: "Du–Ju bosilsa barcha 6 para tanlanadi; ustoz ishlamaydigan soat 1 bosishda o'chiriladi", ja: "「月〜金」で全6時限を選択し、都合の悪い時間帯のみオフにします" },
+        steps: [
+          { t: { uz: "1. Kunlarni tanlang", ja: "1. 曜日を一括選択" }, b: { uz: "Du–Ju", ja: "月〜金" }, bc: "tag-orange", d: { uz: "Bir bosishda Dushanba–Juma barcha 6 para yashil bo'ladi.", ja: "ワンクリックで月〜金の全6時限がオンになります。" }, tip: { uz: "Shanba kuni ham ishlasa Du–Sha tugmasi bosiladi.", ja: "土曜勤務がある場合は月〜土ボタンを使います。" } },
+          { t: { uz: "2. Band vaqtni o'chiring", ja: "2. 不可な時限をオフ" }, b: { uz: "1–6 para", ja: "1〜6限" }, bc: "tag-green", d: { uz: "Ustoz ishlay olmaydigan aniq parani bosib o'chirib qo'yasiz.", ja: "授業できない時限をクリックして解除します。" }, tip: { uz: "AI ham, qo'lda jadval ham bu soatga dars qo'ymaydi.", ja: "オフにした時間にはAIも手動も配置しません。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:16px;">Kenji Takahashi</strong>
+            <div style="display:flex; gap:6px;"><span class="preset on">Du–Ju</span><span class="preset">Du–Sha</span></div>
+          </div>
+          <div class="av-grid">
+            <div></div><div class="av-h">Du</div><div class="av-h">Se</div><div class="av-h">Cho</div><div class="av-h">Pa</div><div class="av-h">Ju</div><div class="av-h">Sha</div>
+            <div class="av-t">1-para<small>09:00</small></div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c"></div>
+            <div class="av-t">2-para<small>10:25</small></div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c"></div>
+            <div class="av-t">3-para<small>11:50</small></div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c"></div>
+            <div class="av-t">4-para<small>13:50</small></div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c"></div>
+            <div class="av-t">5-para<small>15:15</small></div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c off">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c"></div>
+            <div class="av-t">6-para<small>16:40</small></div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c all">✓</div><div class="av-c"></div>
+          </div>
+          <div class="mp-cursor av-mgr"><svg viewBox="0 0 24 24" fill="none"><path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="cstack"><span class="mp-tag" style="background:#fbbf24;margin:0;">Manager</span><span class="bubble b-mgr">Tushunarli, o'chiraman</span></div></div>
+          <div class="mp-cursor av-tch"><svg viewBox="0 0 24 24" fill="none"><path d="M5 3L19 12L12 13.5L9 20L5 3Z" fill="#34d399" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="cstack"><span class="mp-tag" style="background:#34d399;margin:0;">Teacher</span><span class="bubble b-tch">Bu vaqtda ishlamayman</span></div></div>`
+      },
+      // 7. Manage / View / Edit Teachers
+      {
+        group: "teachers", crumb: "Academic → Teachers",
+        nav:   { uz: "Ustozlarni boshqarish", ja: "教員一覧・編集・再送信" },
+        title: { uz: "Ustozlarni ko'rish va Tahrirlash", ja: "教員一覧の確認と編集" },
+        sub:   { uz: "Har bir ustoz profilini ko'rish, fan/vaqtini yangilash va login emailini qayta yuborish", ja: "教員の検索・担当科目の更新・ログインメール再送信が行えます" },
+        steps: [
+          { t: { uz: "1. Qidirish va profil", ja: "1. 検索とプロフィール" }, b: { uz: "Academic → Teachers", ja: "一覧画面" }, bc: "tag-blue", d: { uz: "Ism yoki bo'lim bo'yicha ustozni topib, uning barcha fanlari va darslarini ko'rasiz.", ja: "氏名や部門で検索し、担当科目や時間割を確認できます。" }, tip: { uz: "Edit tugmasi orqali ish vaqti va fanlar istalgan vaqt yangilanadi.", ja: "Editからいつでも勤務時間や担当科目を変更できます。" } },
+          { t: { uz: "2. Parolni qayta yuborish", ja: "2. パスワード再送信" }, b: { uz: "Resend Email", ja: "再送信" }, bc: "tag-green", d: { uz: "Ustoz parolini unutsa, Users & Roles → Teachers dan 1 bosishda yangi parol yuboriladi.", ja: "パスワード忘れ時は1クリックで仮パスワードを再発行できます。" }, tip: { uz: "Yangi vaqtinchalik parol emailga darhol ketadi.", ja: "新しい仮パスワードが即座にメール送信されます。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="ui-row g-s1"><div><strong>Kenji Takahashi</strong><div style="font-size:12px;color:var(--muted);">IT · Web Dev, Database</div></div><span class="tag tag-green">Active</span></div>
+            <div class="ui-row g-s2"><div><strong>Yuki Sato</strong><div style="font-size:12px;color:var(--muted);">IT · Algorithms</div></div><span class="tag tag-blue">Edit</span></div>
+            <div class="ui-row g-s3"><div><strong>Haruto Ito</strong><div style="font-size:12px;color:var(--muted);">Japanese · Japanese N5</div></div><span class="tag tag-orange">Resend Email</span></div>
+          </div>${CUR("#fbbf24", "Manager", "cur-seq")}`
+      },
+
+      // 8. Cohorts & Shared Departments
+      {
+        group: "academic", crumb: "Academic → Cohorts",
+        nav:   { uz: "Kurslar (Cohorts) va Bo'limlar", ja: "学年と共通部門" },
+        title: { uz: "Kurslar (Cohorts) va Umumiy Bo'limlar", ja: "学年（Cohorts）と共通部門" },
+        sub:   { uz: "Har bir kurs uchun alohida bo'lim ochilmaydi — IT, Japanese kabi bo'limlar barcha kurslar uchun umumiy", ja: "IT・日本語などの部門は全学年共通で使い回す設計になっています" },
+        steps: [
+          { t: { uz: "1. Cohorts (Kurslar)", ja: "1. 学年（Cohorts）" }, b: { uz: "24, 25...", ja: "入学年度" }, bc: "tag-orange", d: { uz: "Qabul yili va tartib raqami (sortOrder) kiritiladi. Jadvalda har bir kurs o'z rangida chiqadi.", ja: "入学年度と表示順を設定。時間割上で学年ごとに色分けされます。" }, tip: { uz: "Masalan: Cohort 24 (orange), Cohort 25 (blue).", ja: "例：Cohort 24、Cohort 25。" } },
+          { t: { uz: "2. Umumiy Departments", ja: "2. 共通部門（Departments）" }, b: { uz: "5 ta asosiy", ja: "全学年共通" }, bc: "tag-blue", d: { uz: "IT, Japanese, Partner University, Employability/Cowork, Language University barcha kurslarda bir xil.", ja: "5つの主要部門がすべての学年で共有されます。" }, tip: { uz: "Guruh ochayotganda shu tayyor bo'limlardan biri tanlanadi.", ja: "グループ作成時にこの共通部門から選択します。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="ui-field g-s1"><label>Cohorts (Kurslar)</label><div class="pill-wrap" style="margin-top:4px;"><span class="chip o">Cohort 24</span><span class="chip b">Cohort 25</span><span class="chip g">Cohort 26</span></div></div>
+            <div class="ui-field g-s2"><label>Shared Departments (Barcha kurslar uchun umumiy)</label><div class="pill-wrap" style="margin-top:4px;"><span class="chip">IT</span><span class="chip">Japanese</span><span class="chip">Partner University</span><span class="chip">Employability</span></div></div>
+          </div>${CUR("#fbbf24", "Manager", "cur-seq")}`
+      },
+      // 9. Groups (Mandatory Cohort+Dept) & Clubs
+      {
+        group: "academic", crumb: "Academic → Groups / Clubs",
+        nav:   { uz: "Guruhlar va Klublar", ja: "グループとクラブ" },
+        title: { uz: "Guruhlar (Majburiy) va Klublar (Mustasno)", ja: "通常グループ（必須）とクラブ（独立）" },
+        sub:   { uz: "Oddiy guruhlar uchun Cohort va Department majburiy — qo'shimcha dars va klublar alohida Clubs bo'limida ochiladi", ja: "通常グループは学年と部門が必須。クラブ・課外授業はClubs画面で自由に作成できます" },
+        steps: [
+          { t: { uz: "1. Akademik Guruhlar", ja: "1. 学術グループ" }, b: { uz: "Cohort + Dept *", ja: "必須" }, bc: "tag-blue", d: { uz: "Groups → Create da avval Cohort, so'ng Department tanlanib guruh nomi kiritiladi.", ja: "学年と部門を必ず選択してからグループ名を入力します。" }, tip: { uz: "Groups sahifasida hamma narsa Cohort → Department → Group tartibida ko'rinadi.", ja: "一覧も学年→部門→グループの階層で整理されます。" } },
+          { t: { uz: "2. Alohida Clubs bo'limi", ja: "2. 独立したClubsセクション" }, b: { uz: "Academic → Clubs", ja: "学年・部門不要" }, bc: "tag-green", d: { uz: "To'garak yoki qo'shimcha dars (Robotics Club, JLPT Prep) uchun Cohort va Department shart emas.", ja: "クラブや補講は学年・部門なしで簡単に登録できます。" }, tip: { uz: "Klublarga ham talaba qo'shish va jadvalga joylash mumkin.", ja: "クラブにも学生の追加や時間割配置が可能です。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; flex-direction:column; gap:11px;">
+            <div class="ui-field g-s1" style="border-color:rgba(96,165,250,0.45);">
+              <label>Cohort 24 → IT (Department)</label>
+              <div class="pill-wrap" style="margin-top:5px;"><span class="chip b">24A</span><span class="chip b chk1">+ IT Group</span></div>
+            </div>
+            <div class="ui-field g-s2" style="border-color:rgba(192,132,252,0.45);">
+              <label>Cohort 25 → Japanese (Department)</label>
+              <div class="pill-wrap" style="margin-top:5px;"><span class="chip v">JP-25E</span><span class="chip v chk2">+ JP-25F</span></div>
+            </div>
+            <div class="ui-field g-s3" style="border-style:dashed; border-color:rgba(52,211,153,0.55);">
+              <label>Academic → Clubs (Cohort / Dept shart emas)</label>
+              <div class="pill-wrap" style="margin-top:5px;"><span class="chip g chk3">+ Robotics Club</span><span class="chip g">JLPT N2 Prep</span></div>
+            </div>
+          </div>${CUR("#fbbf24", "Manager", "cur-seq")}`
+      },
+      // 10. Students & Add to Group
+      {
+        group: "academic", crumb: "Academic → Students / Group → Add Students",
+        nav:   { uz: "Talabalar va Guruhga qo'shish", ja: "学生登録とグループ配属" },
+        title: { uz: "Talabalar va Guruhga biriktirish", ja: "学生の登録とグループへの配属" },
+        sub:   { uz: "Talabalar ro'yxati kiritilib, kerakli akademik guruh yoki klubga biriktiriladi", ja: "学生を登録し、対象のグループやクラブへ所属させます" },
+        steps: [
+          { t: { uz: "1. Talaba yaratish", ja: "1. 学生アカウント登録" }, b: { uz: "Students → Create", ja: "新規登録" }, bc: "tag-green", d: { uz: "To'liq ism, talaba raqami (studentNumber), telefon va holat (ACTIVE) kiritiladi.", ja: "氏名・学籍番号・連絡先・在籍ステータスを登録します。" }, tip: { uz: "Talabani istalgan vaqt tahrirlash yoki arxivlash mumkin.", ja: "ステータス変更で休学・卒業も管理できます。" } },
+          { t: { uz: "2. Guruhga biriktirish", ja: "2. グループへの追加" }, b: { uz: "Add Students", ja: "一括配属" }, bc: "tag-blue", d: { uz: "Guruh ichiga kirib 'Add Students' orqali bir nechta talabani bir vaqtda qo'shasiz.", ja: "グループ詳細から複数名の学生をまとめて追加できます。" }, tip: { uz: "Guruhga qo'shilgan talaba darhol Attendance va Grades da chiqadi.", ja: "配属された学生は出席・成績表に自動表示されます。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="ui-row g-s1"><strong>IT Group (Cohort 24)</strong><span class="tag tag-blue">+ Add Students</span></div>
+            <div class="ui-row g-s2"><span>Taro Yamada · STU-101</span><span class="tag tag-green chk2">✓ Added</span></div>
+            <div class="ui-row g-s3"><span>Hana Suzuki · STU-102</span><span class="tag tag-green chk3">✓ Added</span></div>
+            <span class="demo-toast">✓ 2 ta talaba IT Group ga biriktirildi</span>
+          </div>${CUR("#fbbf24", "Manager", "cur-seq")}`
+      },
+
+      // 11. Subjects
+      {
+        group: "learning", crumb: "Learning → Subjects",
+        nav:   { uz: "Fanlar (Subjects)", ja: "科目マスタ（Subjects）" },
+        title: { uz: "Fanlar (Subjects)", ja: "科目の登録と設定" },
+        sub:   { uz: "Fan nomi, kodi, haftalik dars soni hamda qaysi kurs va ustozlarga tegishliligi kiritiladi", ja: "科目名・コード・週あたりのコマ数・担当教員を設定します" },
+        steps: [
+          { t: { uz: "1. Fan va dars soni", ja: "1. 科目名とコマ数" }, b: { uz: "Weekly / Total", ja: "回数設定" }, bc: "tag-violet", d: { uz: "Fan nomi (Web Development), kodi va oy/haftalik darslar soni belgilanadi.", ja: "科目名と月間・週間の授業回数を入力します。" }, tip: { uz: "AI Generator darslar sonini shu yerdan hisobga oladi.", ja: "AI自動生成の必要コマ数に反映されます。" } },
+          { t: { uz: "2. Bo'lim va Ustozlar", ja: "2. 部門・教員の紐づけ" }, b: { uz: "M:N", ja: "多対多" }, bc: "tag-green", d: { uz: "Fanni kerakli Department va o'qituvchilarga bog'lab qo'yasiz.", ja: "対象部門と担当可能な教員を紐づけます。" }, tip: { uz: "Bitta fanni bir nechta ustoz o'qitishi mumkin.", ja: "1つの科目に複数教員を割り当て可能です。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="ui-row g-s1"><div><strong>Web Development</strong><div style="font-size:12px;color:var(--muted);">IT · 3 lessons / week</div></div><span class="tag tag-violet">WEB-101</span></div>
+            <div class="ui-row g-s2"><div><strong>Algorithms</strong><div style="font-size:12px;color:var(--muted);">IT · 2 lessons / week</div></div><span class="tag tag-blue">ALG-201</span></div>
+            <div class="ui-row g-s3"><div><strong>Japanese N5</strong><div style="font-size:12px;color:var(--muted);">Japanese · 4 lessons / week</div></div><span class="tag tag-orange">JPN-105</span></div>
+          </div>${CUR("#fbbf24", "Manager", "cur-seq")}`
+      },
+      // 12. Classrooms
+      {
+        group: "learning", crumb: "Learning → Classrooms",
+        nav:   { uz: "Xonalar (Classrooms)", ja: "教室マスタ（Classrooms）" },
+        title: { uz: "Xonalar (Classrooms)", ja: "教室の登録と管理" },
+        sub:   { uz: "Auditoriya va kompyuter laboratoriyalari kiritiladi — tizim bir xonaga 2 dars tushishini bloklaydi", ja: "講義室や実習室を登録します。同時刻の重複使用は自動ブロックされます" },
+        steps: [
+          { t: { uz: "1. Xona nomi va sig'imi", ja: "1. 教室名と定員" }, b: { uz: "B201 / Lab-1", ja: "キャパシティ" }, bc: "tag-orange", d: { uz: "Xona raqami va nechta talaba sig'ishi (masalan, 30 o'rin) kiritiladi.", ja: "教室番号と収容人数を登録します。" }, tip: { uz: "Kompyuter xonalarini Lab-1, Lab-2 deb ajratish qulay.", ja: "実習室はLab-1のように区別すると便利です。" } },
+          { t: { uz: "2. Avtomatik bandlik nazorati", ja: "2. 重複防止" }, b: { uz: "0 ta xato", ja: "重複ゼロ" }, bc: "tag-green", d: { uz: "Bir parada band bo'lgan xonaga boshqa dars qo'yishga ruxsat berilmaydi.", ja: "使用中の教室へ別授業を配置しようとすると自動でブロックされます。" }, tip: { uz: "AI ham, qo'lda Manage ham bu qoidani tekshiradi.", ja: "AI生成・手動編集の両方でチェックされます。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="ui-row g-s1"><div><strong>B201</strong><div style="font-size:12px;color:var(--muted);">Lecture Room · 30 seats</div></div><span class="tag tag-green">Available</span></div>
+            <div class="ui-row g-s2"><div><strong>Lab-1</strong><div style="font-size:12px;color:var(--muted);">Computer Lab · 24 PCs</div></div><span class="tag tag-blue">IT Lab</span></div>
+            <div class="ui-row g-s3"><div><strong>A101</strong><div style="font-size:12px;color:var(--muted);">Language Room · 35 seats</div></div><span class="tag tag-orange">Japanese</span></div>
+          </div>${CUR("#fbbf24", "Manager", "cur-seq")}`
+      },
+
+      // 13. Schedule Method 1: AI Generator
+      {
+        group: "schedule", crumb: "Schedule → Generate with AI",
+        nav:   { uz: "1-usul: AI bilan tuzish", ja: "方法1：AI自動作成" },
+        title: { uz: "1-usul: AI bilan avtomatik tuzish", ja: "方法1：AIによる自動時間割作成" },
+        sub:   { uz: "Oy, bayramlar va Requirements tanlanib 'Generate' bosiladi — OR-Tools butun oy jadvalini 0 ta xato bilan tuzadi", ja: "対象月・祝日・授業条件を設定してGenerateを押すだけで1ヶ月分を自動最適化します" },
+        steps: [
+          { t: { uz: "1. Oy, ish kunlari va bayramlar", ja: "1. 対象月・稼働日・祝日" }, b: { uz: "Holidays", ja: "祝日除外" }, bc: "tag", d: { uz: "Oy va ish kunlari tanlanadi; rasmiy bayram kunlari avtomatik o'tkazib yuboriladi.", ja: "対象月と曜日を選び、祝日は自動でスキップされます。" }, tip: { uz: "Qo'shimcha dam olish kunlarini ham belgilash mumkin.", ja: "任意の休講日も追加できます。" } },
+          { t: { uz: "2. Requirements qo'shish", ja: "2. 授業条件を追加" }, b: { uz: "Group + Fan", ja: "条件設定" }, bc: "tag-blue", d: { uz: "Group, Subject, Teacher va Room tanlanadi ('Fill for test' bilan tez sinash mumkin).", ja: "グループ・科目・教員・教室を指定します。" }, tip: { uz: "Bir nechta qator qo'shib butun oy talablarini kiritasiz.", ja: "複数行の条件をまとめて処理できます。" } },
+          { t: { uz: "3. Generate with AI", ja: "3. AI自動生成を実行" }, b: { uz: "OR-Tools", ja: "重複ゼロ" }, bc: "tag-green", d: { uz: "AI ustozlarning 6-paralik ish vaqti va xona bandligini tekshirib jadvalni yaratadi.", ja: "教員の空き時間と教室の重複を守りながら自動配置します。" }, tip: { uz: "Joy yetmasa tizim qaysi ustoz yoki xona bandligini aniq ko'rsatadi.", ja: "配置不可の場合は原因を具体的に通知します。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="tag tag-blue">IT Group · 2026-12</span>
+            <span class="tag tag-green">✦ Generate with AI</span>
+          </div>
+          <div class="ai-grid5">
+            <div></div><div class="av-h">Du</div><div class="av-h">Se</div><div class="av-h">Cho</div><div class="av-h">Pa</div><div class="av-h">Ju</div>
+            <div class="av-t">1-para<small>09:00</small></div>
+            <div class="ai-sl"><div class="ai-ls bv ap1"><strong>Web Dev</strong><span>Kenji · B201</span></div></div>
+            <div class="ai-sl"><div class="ai-ls bb ap2"><strong>Algorithms</strong><span>Yuki · Lab-1</span></div></div>
+            <div class="ai-sl"><div class="ai-ls bv ap1"><strong>Web Dev</strong><span>Kenji · B201</span></div></div>
+            <div class="ai-sl"></div>
+            <div class="ai-sl"><div class="ai-ls ba ap3"><strong>Japanese N5</strong><span>Haruto · A101</span></div></div>
+            <div class="av-t">2-para<small>10:25</small></div>
+            <div class="ai-sl"><div class="ai-ls bg ap2"><strong>Database</strong><span>Kenji · Lab-1</span></div></div>
+            <div class="ai-sl"><div class="ai-ls ba ap1"><strong>Japanese N5</strong><span>Haruto · A101</span></div></div>
+            <div class="ai-sl"></div>
+            <div class="ai-sl"><div class="ai-ls bb ap3"><strong>Algorithms</strong><span>Yuki · Lab-1</span></div></div>
+            <div class="ai-sl"><div class="ai-ls bv ap2"><strong>Web Dev</strong><span>Kenji · B201</span></div></div>
+          </div>${CUR("#c084fc", "AI · Fanlar", "ai-c1")}${CUR("#60a5fa", "AI · Ustozlar", "ai-c2")}`
+      },
+      // 14. Schedule Method 2: Manual 0 dan yasash
+      {
+        group: "schedule", crumb: "Schedule → Create / Manage",
+        nav:   { uz: "2-usul: Qo'lda 0 dan yasash", ja: "方法2：手動で0から作成" },
+        title: { uz: "2-usul: Qo'lda 0 dan yasash", ja: "方法2：ドラッグ＆ドロップで作成" },
+        sub:   { uz: "Auto add groups bosing, chap paneldan fan/ustoz/xonani tashlang va kartochkadan guruhni tanlang", ja: "左パネルから科目・教員・教室をドラッグし、カード内のドロップダウンでグループを選びます" },
+        steps: [
+          { t: { uz: "1. Guruh ustunlarini qo'shish", ja: "1. グループ列を配置" }, b: { uz: "Auto add", ja: "自動配置" }, bc: "tag-blue", d: { uz: "'Auto add groups' barcha guruhlarni yuqori qatorlarga joylaydi (yoki qo'lda sudraysiz).", ja: "Auto add groupsで上部ヘッダーに全グループを一括配置します。" }, tip: { uz: "Har bir ustunda o'sha kursning IT va Japanese guruhlari birga turadi.", ja: "同じ列に同学年のIT・日本語グループが並びます。" } },
+          { t: { uz: "2. Fan tashlash + Guruh dropdown", ja: "2. 科目配置＋グループ選択" }, b: { uz: "Dropdown", ja: "プルダウン" }, bc: "tag-violet", d: { uz: "Fan tashlanganda avtomatik birinchi guruh tanlanadi; bosib dropdown'dan keraklisini (JP-25F) tanlaysiz.", ja: "科目を置くと自動選択されたグループをドロップダウンから変更できます。" }, tip: { uz: "Guruhlar pastga sudralmaydi — faqat kartochka ichidagi dropdown'dan tanlanadi.", ja: "グループはカード内のドロップダウンから切り替えます。" } },
+          { t: { uz: "3. Ustoz va Xona tashlash", ja: "3. 教員と教室をドロップ" }, b: { uz: "Avto-saqlash", ja: "自動保存" }, bc: "tag-green", d: { uz: "Haruto Ito va A101 ni kartochka ustiga tashlashingiz bilan dars bazaga saqlanadi.", ja: "教員と教室をドロップした瞬間に自動保存されます。" }, tip: { uz: "Saqlash tugmasini alohida bosish shart emas.", ja: "手動の保存ボタンは不要です。" } }
+        ],
+        demo: () => `
+          <div style="display:grid; grid-template-columns:160px 1fr; gap:14px;">
+            <div style="background:#16161c; border:1px solid #282832; border-radius:11px; padding:11px; display:flex; flex-direction:column; gap:8px;">
+              <span style="font-size:10px;color:var(--muted);font-weight:700;">SUBJECTS</span><span class="chip v">Japanese N5</span>
+              <span style="font-size:10px;color:var(--muted);font-weight:700;">TEACHERS</span><span class="chip g">Haruto Ito</span>
+              <span style="font-size:10px;color:var(--muted);font-weight:700;">CLASSROOMS</span><span class="chip o">A101</span>
+            </div>
+            <div style="display:flex; flex-direction:column; justify-content:center; gap:8px;">
+              <span style="font-size:11.5px;color:var(--muted);">1-para · 09:00 – 10:15</span>
+              <div class="lcard" style="padding:14px 16px; gap:9px;">
+                <div class="lc-top"><strong class="swap" style="font-size:15px;"><span class="ph m-ph1">Fan nomi</span><span class="m-v1">Japanese N5</span></strong></div>
+                <div style="position:relative; width:fit-content;">
+                  <div class="lc-pill"><span class="swap"><span class="ph m-ph2">Guruh</span><span class="m-g0">IT Group</span><span class="m-v2">JP-25F</span></span><span>▾</span></div>
+                  <div class="m-dd"><div style="padding:4px 7px;font-size:11px;color:#cbd5e1;">IT Group</div><div style="padding:4px 7px;font-size:11px;color:#fff;background:rgba(96,165,250,0.25);border-radius:5px;">JP-25F</div></div>
+                </div>
+                <div class="lc-meta"><span class="swap"><span class="ph m-ph3">O'qituvchi</span><span class="m-v3">Haruto Ito</span></span></div>
+                <div class="lc-meta"><span class="swap"><span class="ph m-ph4">Xona</span><span class="m-v4">A101</span></span></div>
+              </div>
+            </div>
+          </div>${CUR("#fbbf24", "Manager", "man-cur")}`
+      },
+      // 15. Schedule Method 3: CopyPlus Multi-Group
+      {
+        group: "schedule", crumb: "Schedule → Manage · CopyPlus",
+        nav:   { uz: "3-usul: Ko'p guruhga nusxalash", ja: "方法3：複数グループへ複製" },
+        title: { uz: "3-usul: Bitta darsni ko'p guruhga nusxalash", ja: "方法3：合同講義の一括複製（CopyPlus）" },
+        sub:   { uz: "Umumiy ma'ruza (patok) bo'lsa, kartochkadagi CopyPlus orqali boshqa guruhlarga 1 bosishda ko'paytiring", ja: "合同講義はカード右上のCopyPlusボタンから空きグループへ一括コピーできます" },
+        steps: [
+          { t: { uz: "1. CopyPlus tugmasi", ja: "1. CopyPlusアイコン" }, b: { uz: "1 bosish", ja: "1クリック" }, bc: "tag-orange", d: { uz: "Tayyor dars kartochkasining yuqori o'ngidagi CopyPlus ikonkasini bosing.", ja: "カード右上の複製アイコンをクリックします。" }, tip: { uz: "Faqat o'sha parada bo'sh turgan guruhlar ro'yxatda chiqadi.", ja: "同時限に空いているグループのみ選択可能です。" } },
+          { t: { uz: "2. Guruhlarni tanlash", ja: "2. 対象グループを選択" }, b: { uz: "Patok dars", ja: "合同講義" }, bc: "tag-green", d: { uz: "IT Group va 23A ni belgilab Apply bossangiz, dars darhol barchasiga nusxalanadi.", ja: "複数グループを選んで適用すると即座に複製されます。" }, tip: { uz: "Bir xil fan, ustoz va xona avtomatik saqlanadi.", ja: "科目・教員・教室がそのまま引き継がれます。" } }
+        ],
+        demo: () => `
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+            <div class="lcard"><div class="lc-top"><strong>Web Dev</strong><span style="color:#fbbf24;font-weight:800;">+</span></div><div class="lc-pill">24A ▾</div><div class="lc-meta">Kenji T. · B201</div></div>
+            <div class="lcard exp-copy" style="border-color:rgba(52,211,153,0.6);"><div class="lc-top"><strong>Web Dev</strong></div><div class="lc-pill">IT Group ▾</div><div class="lc-meta">Kenji T. · B201</div></div>
+            <div class="lcard exp-copy" style="border-color:rgba(52,211,153,0.6);"><div class="lc-top"><strong>Web Dev</strong></div><div class="lc-pill">23A ▾</div><div class="lc-meta">Kenji T. · B201</div></div>
+          </div>
+          <span class="demo-toast">✓ 2 ta guruhga 1 bosishda nusxalandi</span>${CUR("#fbbf24", "Manager", "cur-copy")}`
+      },
+      // 16. Schedule Method 4 & 5: Move, Conflict Guard & View Mode
+      {
+        group: "schedule", crumb: "Schedule → Manage & View",
+        nav:   { uz: "4 & 5-usul: Himoya va View", ja: "方法4・5：重複防止と閲覧モード" },
+        title: { uz: "Ko'chirish, Avto-himoya va View rejimi", ja: "ドラッグ移動・重複ブロック・閲覧モード" },
+        sub:   { uz: "Darsni ko'chirishda to'qnashuvlar bloklanadi; tayyor jadvalni View rejimida xavfsiz ko'rasiz", ja: "移動時の重複を自動ブロックし、完成後は読み取り専用Viewで安全に共有できます" },
+        steps: [
+          { t: { uz: "1. Avto-himoya (Conflict Guard)", ja: "1. 重複自動ブロック" }, b: { uz: "Bloklanadi", ja: "0件ミス" }, bc: "tag-red", d: { uz: "Ustoz, guruh yoki xona 1-parada band bo'lsa qizil ogohlantirish chiqib bloklanadi.", ja: "教員・グループ・教室が重複すると赤く警告して配置を防ぎます。" }, tip: { uz: "Bo'sh 2-paraga tashlashingiz bilan yashil yonib saqlanadi.", ja: "空いている時限へ移動すると緑色で保存されます。" } },
+          { t: { uz: "2. Toza View rejimi (Read-Only)", ja: "2. 閲覧専用モード（View）" }, b: { uz: "👁 View", ja: "読み取り専用" }, bc: "tag-green", d: { uz: "Ko'z (Eye) ikonkasi bilan tahrirlashsiz ko'rish rejimiga o'tib, tasodifiy xatodan saqlanasiz.", ja: "目のアイコンで誤編集を防ぎながら時間割を確認できます。" }, tip: { uz: "Qalam (Pencil) ikonkasi bilan 1 bosishda Manage ga qaytasiz.", ja: "ペンアイコンでいつでも編集モードへ戻れます。" } }
+        ],
+        demo: () => `
+          <div style="display:grid; grid-template-columns:60px 1fr 1fr; gap:10px;">
+            <div></div><div class="av-h" style="color:#fbbf24;">24A</div><div class="av-h" style="color:#60a5fa;">IT Group</div>
+            <div class="av-t">1-para<small>09:00</small></div>
+            <div class="lcard"><div class="lc-top"><strong>Web Dev</strong></div><div class="lc-pill">24A</div><div class="lc-meta">Kenji T. · B201</div></div>
+            <div class="gd-red" style="min-height:92px;border-radius:10px;border:1px dashed #2d2d38;background:#16161c;"></div>
+            <div class="av-t">2-para<small>10:25</small></div>
+            <div style="min-height:92px;border-radius:10px;border:1px dashed #2d2d38;background:#16161c;"></div>
+            <div class="gd-grn" style="min-height:92px;border-radius:10px;border:1px dashed #2d2d38;background:#16161c;">
+              <div class="lcard"><div class="lc-top"><strong>Algorithms</strong></div><div class="lc-pill">IT Group</div><div class="lc-meta">Kenji T. · B201</div></div>
+            </div>
+          </div>
+          <span class="demo-toast">✓ 1-para bloklandi → 2-paraga xatosiz qo'yildi</span>${CUR("#fbbf24", "Manager", "cur-guard")}`
+      },
+
+      // 17. Attendance & Grades
+      {
+        group: "daily", crumb: "Analytics → Attendance / Grades",
+        nav:   { uz: "Davomat va Baholar", ja: "出席と成績（教員）" },
+        title: { uz: "Davomat va Baholar (Teacher)", ja: "出席管理と成績入力（教員）" },
+        sub:   { uz: "O'qituvchi o'z darslarini ochib 1 bosishda davomat (Attendance) va baholarni (Grades) kiritadi", ja: "教員は担当授業からワンクリックで出席を記録し、成績簿に点数を入力します" },
+        steps: [
+          { t: { uz: "1. Davomat (Attendance)", ja: "1. 出席管理（Attendance）" }, b: { uz: "Keldi / Kelmadi", ja: "1クリック" }, bc: "tag-green", d: { uz: "Darsni tanlab har bir talaba uchun Keldi, Kelmadi yoki Kechikdi belgilanadi.", ja: "各授業の学生ごとに出席・欠席・遅刻を簡単に記録します。" }, tip: { uz: "Statistika va hisobotlar avtomatik hisoblanadi.", ja: "出席率や集計は自動で計算されます。" } },
+          { t: { uz: "2. Baholar (Grades)", ja: "2. 成績管理（Grades）" }, b: { uz: "GradeBook", ja: "成績簿" }, bc: "tag-violet", d: { uz: "Guruh va fan bo'yicha baholar kiritiladi, o'rtacha ball avtomatik chiqadi.", ja: "グループ・科目ごとに点数を入力し平均点を自動算出します。" }, tip: { uz: "Faqat biriktirilgan ustoz va Manager ko'ra oladi.", ja: "担当教員とマネージャーのみ管理できます。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong>Web Development · IT Group</strong><span class="tag tag-green">Kenji Takahashi</span>
+          </div>
+          <table class="att-tbl">
+            <thead><tr><th>Student</th><th>Attendance</th><th>Grade</th></tr></thead>
+            <tbody>
+              <tr><td>Taro Yamada</td><td><span class="apill ap-ok at1">✓ Keldi</span></td><td class="at1">94</td></tr>
+              <tr><td>Hana Suzuki</td><td><span class="apill ap-ok at2">✓ Keldi</span></td><td class="at2">90</td></tr>
+              <tr><td>Ren Sato</td><td><span class="apill ap-no at3">✕ Kelmadi</span></td><td class="at3">—</td></tr>
+            </tbody>
+          </table>${CUR("#34d399", "Teacher", "cur-seq")}`
+      },
+      // 18. External API Keys
+      {
+        group: "daily", crumb: "Dashboard → API Keys",
+        nav:   { uz: "Tashqi API kalitlar", ja: "外部連携 APIキー" },
+        title: { uz: "Tashqi API kalitlar (Read-Only)", ja: "外部連携用 APIキー（読み取り専用）" },
+        sub:   { uz: "Student Portal yoki mobil ilova jadvalni xavfsiz o'qishi uchun kalit yaratish va boshqarish", ja: "学生ポータルやアプリから時間割を安全に取得するための読み取り専用キーを管理します" },
+        steps: [
+          { t: { uz: "1. Kalit yaratish va Scope", ja: "1. キー発行とスコープ" }, b: { uz: "Read-Only", ja: "参照のみ" }, bc: "tag-blue", d: { uz: "Super Admin / Admin kalit yaratib schedule, teachers, groups scope'larini belgilaydi.", ja: "schedule・teachers・groupsなど必要な範囲のみ許可して発行します。" }, tip: { uz: "Kalit faqat 1 marta ko'rsatiladi — xavfsiz joyda saqlang.", ja: "キーは発行時に1度だけ表示されます。" } },
+          { t: { uz: "2. 1 bosishda Revoke", ja: "2. 即時失効（Revoke）" }, b: { uz: "Xavfsizlik", ja: "即時停止" }, bc: "tag-red", d: { uz: "Kalit kerak bo'lmay qolsa darhol bekor qilinadi — tashqi so'rovlar to'xtaydi.", ja: "不要になったキーは1クリックで即座に無効化できます。" }, tip: { uz: "API kalit hech qachon ma'lumotlarni o'zgartira olmaydi.", ja: "読み取り専用のためデータ改ざんのリスクがありません。" } }
+        ],
+        demo: () => `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><strong>Student Portal</strong><div style="font-size:12px;color:var(--muted);font-family:monospace;">uf_9xK2mPq8…</div></div>
+            <span class="tag tag-green">Read-Only</span>
+          </div>
+          <div class="pill-wrap" style="margin-top:12px;">
+            <span class="tag tag-blue">schedule</span><span class="tag">teachers</span><span class="tag">groups</span><span class="tag">subjects</span>
+          </div>
+          <div class="code-line">GET /api/v1/schedule?year=2026&amp;month=12</div>`
+      }
+    ];
+
+    let lang = "uz";
+    let idx = 0;
+
+    function renderAll() {
+      const sbGroups = document.getElementById("sbGroups");
+      const mainStage = document.getElementById("mainStage");
+      sbGroups.innerHTML = "";
+      mainStage.innerHTML = "";
+
+      document.getElementById("sbBrand").textContent = lang === "ja" ? "UniFlow 完全マニュアル" : "UniFlow Qo'llanma";
+      document.getElementById("sbSub").textContent = lang === "ja" ? "6カテゴリ · 全18セクション" : "6 bo'lim · 18 ta batafsil dars";
+      document.getElementById("sbSearch").placeholder = lang === "ja" ? "セクションを検索..." : "Bo'lim qidirish...";
+
+      GROUPS.forEach((grp) => {
+        const gEl = document.createElement("div");
+        gEl.className = "sb-group";
+        gEl.id = `grp-${grp.id}`;
+        gEl.innerHTML = `
+          <button class="sb-group-head" onclick="toggleGroup('${grp.id}')">
+            <span>${grp.title[lang]}</span>
+            <svg class="sb-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="sb-list" id="list-${grp.id}"></div>`;
+        sbGroups.appendChild(gEl);
+      });
+
+      CHAPTERS.forEach((ch, i) => {
+        // Sidebar button
+        const btn = document.createElement("button");
+        btn.className = `sb-btn${i === idx ? " active" : ""}`;
+        btn.id = `sb-${i}`;
+        btn.dataset.search = `${ch.nav.uz} ${ch.nav.ja} ${ch.title.uz} ${ch.title.ja} ${ch.crumb}`.toLowerCase();
+        btn.innerHTML = `<span class="sb-num">${i + 1}</span><span>${ch.nav[lang]}</span>`;
+        btn.onclick = () => go(i);
+        document.getElementById(`list-${ch.group}`).appendChild(btn);
+
+        // Chapter section
+        const sec = document.createElement("section");
+        sec.className = `chapter${i === idx ? " active" : ""}`;
+        sec.id = `ch-${i}`;
+        sec.innerHTML = `
+          <div class="wrap">
+            <div class="chap-top">
+              <div>
+                <h2>${ch.title[lang]}</h2>
+                <p class="sub">${ch.sub[lang]}</p>
+              </div>
+              <span class="crumb">${ch.crumb}</span>
+            </div>
+            <div class="grid-2">
+              <div class="steps">
+                ${ch.steps.map((s, si) => `
+                  <div class="step-card st${Math.min(3, si + 1)} tip" data-tip="${s.tip[lang].replace(/"/g, "&quot;")}">
+                    <div class="step-head">
+                      <span class="step-title">${s.t[lang]} <span class="tip-q">?</span></span>
+                      <span class="tag ${s.bc}">${s.b[lang]}</span>
+                    </div>
+                    <p class="step-desc">${s.d[lang]}</p>
+                  </div>
+                `).join("")}
+              </div>
+              <div class="demo-card">${ch.demo()}</div>
+            </div>
+          </div>`;
+        mainStage.appendChild(sec);
+      });
+
+      updateProgress();
+    }
+
+    function go(i) {
+      idx = Math.max(0, Math.min(CHAPTERS.length - 1, i));
+      document.querySelectorAll(".chapter").forEach((c, k) => c.classList.toggle("active", k === idx));
+      document.querySelectorAll(".sb-btn").forEach((b, k) => b.classList.toggle("active", k === idx));
+      const activeGroup = CHAPTERS[idx].group;
+      const gEl = document.getElementById(`grp-${activeGroup}`);
+      if (gEl) gEl.classList.remove("closed");
+      updateProgress();
+    }
+
+    function updateProgress() {
+      document.getElementById("progress").style.width = `${((idx + 1) / CHAPTERS.length) * 100}%`;
+    }
+    function next() { go(idx + 1); }
+    function prev() { go(idx - 1); }
+    function toggleGroup(id) { document.getElementById(`grp-${id}`).classList.toggle("closed"); }
+    function toggleSidebar() { document.getElementById("shell").classList.toggle("collapsed"); }
+    function toggleFs() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+
+    function filterNav(q) {
+      const term = q.trim().toLowerCase();
+      document.querySelectorAll(".sb-group").forEach((g) => {
+        let visible = 0;
+        g.querySelectorAll(".sb-btn").forEach((b) => {
+          const match = !term || b.dataset.search.includes(term);
+          b.style.display = match ? "flex" : "none";
+          if (match) visible++;
+        });
+        g.style.display = visible > 0 ? "flex" : "none";
+        if (term && visible > 0) g.classList.remove("closed");
+      });
+    }
+
+    function toggleLang() {
+      lang = lang === "uz" ? "ja" : "uz";
+      document.documentElement.lang = lang;
+      document.title = lang === "ja" ? "UniFlow Timetable — 完全操作マニュアル" : "UniFlow Timetable — To'liq Foydalanuvchi Qo'llanmasi";
+      renderAll();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+      if (["ArrowRight", "PageDown"].includes(e.key)) { e.preventDefault(); next(); }
+      if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); prev(); }
+      if (e.key.toLowerCase() === "m") toggleSidebar();
+      if (e.key.toLowerCase() === "l") toggleLang();
+      if (e.key.toLowerCase() === "f") toggleFs();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

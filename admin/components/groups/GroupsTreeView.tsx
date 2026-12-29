@@ -3,7 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Users, LayoutGrid, Layers, Plus } from "lucide-react";
+import {
+  ChevronRight,
+  Users,
+  LayoutGrid,
+  Layers,
+  Plus,
+  Sparkles,
+} from "lucide-react";
 
 import { cohortsApi, groupsApi } from "@/lib/api";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -16,7 +23,6 @@ import {
 } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 
-// --- Types ---
 type GroupRow = {
   id: string;
   name: string;
@@ -34,7 +40,6 @@ const FIXED_DEPARTMENTS = [
 ] as const;
 
 export function GroupsTreeView({ lang, dict }: { lang: string; dict: any }) {
-  // --- Data Fetching ---
   const { data: groups, isLoading } = useQuery({
     queryKey: ["groups"],
     queryFn: () =>
@@ -48,40 +53,31 @@ export function GroupsTreeView({ lang, dict }: { lang: string; dict: any }) {
     staleTime: 60_000,
   });
 
-  // --- Logic ---
-  const groupsByDept = React.useMemo(() => {
+  // Academic groups only (groups with a cohort). Clubs (no cohort) live in /dashboard/clubs.
+  const academicGroups = React.useMemo(
+    () => (groups ?? []).filter((g) => Boolean(g.cohort?.id)),
+    [groups],
+  );
+
+  const clubsCount = React.useMemo(
+    () => (groups ?? []).filter((g) => !g.cohort?.id).length,
+    [groups],
+  );
+
+  // Group by Cohort -> Department -> Groups
+  const groupsByCohort = React.useMemo(() => {
     const out = new Map<string, GroupRow[]>();
-    for (const g of groups ?? []) {
-      const deptName = g.parentGroup?.name ?? "(No department)";
-      const list = out.get(deptName) ?? [];
+    for (const g of academicGroups) {
+      const code = g.cohort?.code ?? "(No cohort)";
+      const list = out.get(code) ?? [];
       list.push(g);
-      out.set(deptName, list);
+      out.set(code, list);
     }
     return out;
-  }, [groups]);
+  }, [academicGroups]);
 
-  const allDepts = React.useMemo(() => {
-    const existing = Array.from(groupsByDept.keys());
-    const ordered = FIXED_DEPARTMENTS.filter((name) => existing.includes(name));
-    const others = existing
-      .filter((n) => !FIXED_DEPARTMENTS.includes(n as any))
-      .sort((a, b) => a.localeCompare(b));
-    return [...ordered, ...others];
-  }, [groupsByDept]);
-
-  // --- Renderers ---
-  const renderGroups = (deptName: string) => {
-    const deptGroups = groupsByDept.get(deptName) ?? [];
-    const groupsByCohort = new Map<string, GroupRow[]>();
-
-    for (const g of deptGroups) {
-      const code = g.cohort?.code ?? "(No cohort)";
-      const list = groupsByCohort.get(code) ?? [];
-      list.push(g);
-      groupsByCohort.set(code, list);
-    }
-
-    const sortedCohorts = Array.from(groupsByCohort.keys()).sort((a, b) => {
+  const sortedCohorts = React.useMemo(() => {
+    return Array.from(groupsByCohort.keys()).sort((a, b) => {
       const metaA = cohorts?.find((x) => x.code === a);
       const metaB = cohorts?.find((x) => x.code === b);
       return (
@@ -89,17 +85,37 @@ export function GroupsTreeView({ lang, dict }: { lang: string; dict: any }) {
         a.localeCompare(b)
       );
     });
+  }, [groupsByCohort, cohorts]);
+
+  const renderDepartments = (cohortCode: string) => {
+    const cohortGroups = groupsByCohort.get(cohortCode) ?? [];
+    const byDept = new Map<string, GroupRow[]>();
+
+    for (const g of cohortGroups) {
+      const deptName = g.parentGroup?.name ?? "(No department)";
+      const list = byDept.get(deptName) ?? [];
+      list.push(g);
+      byDept.set(deptName, list);
+    }
+
+    const existing = Array.from(byDept.keys());
+    const orderedDepts = [
+      ...FIXED_DEPARTMENTS.filter((name) => existing.includes(name)),
+      ...existing
+        .filter((n) => !FIXED_DEPARTMENTS.includes(n as any))
+        .sort((a, b) => a.localeCompare(b)),
+    ];
 
     return (
-      <div className="space-y-10 py-4 px-1">
-        {sortedCohorts.map((code) => (
-          <div key={code} className="group/cohort space-y-5">
-            {/* Minimalistic Cohort Divider */}
+      <div className="space-y-8 py-4 px-1">
+        {orderedDepts.map((deptName) => (
+          <div key={deptName} className="space-y-4">
+            {/* Shared Department Divider inside Cohort */}
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 rounded-full bg-muted/40 px-3 py-1 border border-border/40">
-                <Layers className="h-3.5 w-3.5 text-muted-foreground" />
+                <LayoutGrid className="h-3.5 w-3.5 text-muted-foreground" />
                 <span className="text-[11px] font-bold tracking-wider uppercase text-foreground/80">
-                  {code}
+                  {deptName}
                 </span>
               </div>
               <div className="h-[1px] flex-1 bg-gradient-to-r from-border/60 to-transparent" />
@@ -107,7 +123,7 @@ export function GroupsTreeView({ lang, dict }: { lang: string; dict: any }) {
 
             {/* Groups Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {groupsByCohort.get(code)?.map((g) => (
+              {byDept.get(deptName)?.map((g) => (
                 <Link
                   key={g.id}
                   href={`/${lang}/dashboard/groups/${g.id}`}
@@ -123,9 +139,7 @@ export function GroupsTreeView({ lang, dict }: { lang: string; dict: any }) {
                       {g.name}
                     </h4>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <div className="flex -space-x-1">
-                        <Users className="h-3.5 w-3.5 mr-1" />
-                      </div>
+                      <Users className="h-3.5 w-3.5 mr-1" />
                       <span className="font-medium">
                         {g._count?.students ?? 0}{" "}
                         {dict?.nav?.students ?? "students"}
@@ -147,15 +161,23 @@ export function GroupsTreeView({ lang, dict }: { lang: string; dict: any }) {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title={dict?.nav?.groups ?? "Groups Explorer"}
-        description="Browse student groups organized by department and cohorts"
+        title={dict?.nav?.groups ?? "Groups"}
+        description="Academic groups organized by Cohort → Department → Group"
         actions={
-          <Button asChild className="gap-2 rounded-2xl">
-            <Link href={`/${lang}/dashboard/groups/create`}>
-              <Plus className="size-4" />
-              {dict?.common?.create ?? "Create Group"}
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" className="gap-2 rounded-2xl">
+              <Link href={`/${lang}/dashboard/clubs`}>
+                <Sparkles className="size-4" />
+                Clubs{clubsCount > 0 ? ` (${clubsCount})` : ""}
+              </Link>
+            </Button>
+            <Button asChild className="gap-2 rounded-2xl">
+              <Link href={`/${lang}/dashboard/groups/create`}>
+                <Plus className="size-4" />
+                {dict?.common?.create ?? "Create Group"}
+              </Link>
+            </Button>
+          </div>
         }
       />
 
@@ -168,35 +190,47 @@ export function GroupsTreeView({ lang, dict }: { lang: string; dict: any }) {
             />
           ))}
         </div>
+      ) : sortedCohorts.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-border/60 p-12 text-center space-y-3">
+          <p className="text-sm text-muted-foreground">
+            No academic groups yet. Create a cohort and add groups inside it.
+          </p>
+          <Button asChild className="rounded-2xl">
+            <Link href={`/${lang}/dashboard/groups/create`}>
+              <Plus className="mr-2 size-4" />
+              Create Group
+            </Link>
+          </Button>
+        </div>
       ) : (
         <Accordion
           type="multiple"
-          defaultValue={[allDepts[0]]}
+          defaultValue={sortedCohorts.slice(0, 1)}
           className="space-y-5"
         >
-          {allDepts.map((dept) => (
+          {sortedCohorts.map((cohortCode) => (
             <AccordionItem
-              key={dept}
-              value={dept}
+              key={cohortCode}
+              value={cohortCode}
               className="border-none bg-muted/10 rounded-[32px] px-6 transition-all data-[state=open]:bg-muted/20 border border-transparent data-[state=open]:border-border/40"
             >
               <AccordionTrigger className="hover:no-underline py-7 group">
                 <div className="flex items-center gap-5 text-left">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-background/50 border border-border/40 text-muted-foreground group-hover:text-primary group-hover:border-primary/30 transition-all duration-300">
-                    <LayoutGrid className="h-6 w-6" />
+                    <Layers className="h-6 w-6" />
                   </div>
                   <div className="flex flex-col gap-1">
                     <span className="text-lg font-bold tracking-tight text-foreground/90">
-                      {dept}
+                      Cohort {cohortCode}
                     </span>
                     <span className="text-xs font-medium text-muted-foreground uppercase tracking-widest">
-                      {(groupsByDept.get(dept) ?? []).length} Units Available
+                      {(groupsByCohort.get(cohortCode) ?? []).length} Groups
                     </span>
                   </div>
                 </div>
               </AccordionTrigger>
               <AccordionContent className="pb-8">
-                {renderGroups(dept)}
+                {renderDepartments(cohortCode)}
               </AccordionContent>
             </AccordionItem>
           ))}

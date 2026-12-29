@@ -51,8 +51,8 @@ export default function CreateGroupPage({
   params: { lang: string };
 }) {
   const [name, setName] = React.useState("");
-  const [parentGroupId, setParentGroupId] = React.useState("none");
-  const [cohortId, setCohortId] = React.useState("none");
+  const [cohortId, setCohortId] = React.useState("");
+  const [parentGroupId, setParentGroupId] = React.useState("");
 
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -107,16 +107,20 @@ export default function CreateGroupPage({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !cohortId || !parentGroupId) return;
 
     createMutation.mutate({
-      name,
-      cohortId: cohortId === "none" ? null : cohortId,
-      parentGroupId: parentGroupId === "none" ? null : parentGroupId,
+      name: name.trim(),
+      cohortId,
+      parentGroupId,
     });
   };
 
-  const canSubmit = Boolean(name.trim()) && !createMutation.isPending;
+  const canSubmit =
+    Boolean(name.trim()) &&
+    Boolean(cohortId) &&
+    Boolean(parentGroupId) &&
+    !createMutation.isPending;
 
   return (
     <div className="w-full max-w-3xl space-y-6">
@@ -128,18 +132,24 @@ export default function CreateGroupPage({
           <ArrowLeft className="mr-2 h-4 w-4 transition-transform group-hover:-translate-x-1" />
           Back to Groups
         </Link>
+        <Link
+          href={`/${lang}/dashboard/clubs`}
+          className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+        >
+          Need a Club / Extra Class? Go to Clubs →
+        </Link>
       </div>
 
       <PageHeader
         title="Create New Group"
-        description="Create a group and optionally link it to a department and cohort."
+        description="Every academic group belongs to a Cohort and a Department. For clubs or extra classes, use the Clubs section."
       />
 
       <Card className="shadow-sm border-none bg-muted/30">
         <CardHeader>
           <CardTitle className="text-lg">Group Details</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Name is required; department/cohort are optional.
+            Cohort, Department, and Group Name are required.
           </p>
         </CardHeader>
         <CardContent>
@@ -147,17 +157,16 @@ export default function CreateGroupPage({
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label className="text-sm font-semibold">
-                  Department (Optional)
+                  Cohort <span className="text-destructive">*</span>
                 </Label>
-                <Select value={parentGroupId} onValueChange={setParentGroupId}>
+                <Select value={cohortId} onValueChange={setCohortId} required>
                   <SelectTrigger className="bg-background">
-                    <SelectValue placeholder="Select department" />
+                    <SelectValue placeholder="Select cohort" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No department</SelectItem>
-                    {sortedDepartments.map((d) => (
-                      <SelectItem key={d.id} value={d.id}>
-                        {d.name}
+                    {sortedCohorts.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {cohortLabel(c)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -166,17 +175,20 @@ export default function CreateGroupPage({
 
               <div className="space-y-2">
                 <Label className="text-sm font-semibold">
-                  Cohort (Optional)
+                  Department <span className="text-destructive">*</span>
                 </Label>
-                <Select value={cohortId} onValueChange={setCohortId}>
+                <Select
+                  value={parentGroupId}
+                  onValueChange={setParentGroupId}
+                  required
+                >
                   <SelectTrigger className="bg-background">
-                    <SelectValue placeholder="Select cohort" />
+                    <SelectValue placeholder="Select department" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No cohort</SelectItem>
-                    {sortedCohorts.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {cohortLabel(c)}
+                    {sortedDepartments.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

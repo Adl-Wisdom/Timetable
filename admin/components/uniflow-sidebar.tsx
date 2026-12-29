@@ -17,6 +17,7 @@ import {
   GraduationCapIcon,
   LayersIcon,
   ChevronRight,
+  Sparkles,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -80,6 +81,11 @@ export function UniFlowSidebar({
       name: dict?.nav?.groups ?? "Groups",
       url: `${dashboardBase}/groups`,
       icon: LayersIcon,
+    },
+    {
+      name: dict?.nav?.clubs ?? "Clubs",
+      url: `${dashboardBase}/clubs`,
+      icon: Sparkles,
     },
   ];
 
